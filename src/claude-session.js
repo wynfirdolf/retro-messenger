@@ -325,6 +325,18 @@ class ClaudeSession extends EventEmitter {
         });
         return;
       }
+      case 'system':
+        this.onSystem(m);
+        return;
+      case 'user': {
+        // Slash commands that print something locally (and /compact) echo their output as a user message.
+        const c = m.message?.content;
+        if (m.isReplay || typeof c !== 'string') return;
+        const out = /<local-command-(stdout|stderr)>([\s\S]*?)<\/local-command-\1>/.exec(c);
+        const text = out && out[2].trim();
+        if (text && !/^Compacted\b/.test(text)) this.emitEvent({ kind: out[1] === 'stderr' ? 'error' : 'note', text });
+        return;
+      }
       case 'rate_limit_event':
         this.emitEvent({ kind: 'rate', info: m.rate_limit_info });
         return;
@@ -333,6 +345,25 @@ class ClaudeSession extends EventEmitter {
         return;
       default:
         if ('total_cost_usd' in m && 'stop_reason' in m) this.finish(m);
+    }
+  }
+
+  // init lists the slash commands this session accepts (names only);
+  // commands_changed carries the same commands with descriptions and argument hints.
+  onSystem(m) {
+    if (m.subtype === 'init' && Array.isArray(m.slash_commands)) {
+      this.emitEvent({ kind: 'commands', names: m.slash_commands.map(String) });
+    } else if (m.subtype === 'commands_changed' && Array.isArray(m.commands)) {
+      this.emitEvent({
+        kind: 'commands',
+        commands: m.commands.filter((c) => c && c.name).map((c) => ({
+          name: String(c.name),
+          description: String(c.description || ''),
+          argumentHint: String(c.argumentHint || ''),
+        })),
+      });
+    } else if (m.subtype === 'compact_boundary') {
+      this.emitEvent({ kind: 'note', text: this.t('sys.compacted') });
     }
   }
 

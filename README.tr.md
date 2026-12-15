@@ -107,6 +107,9 @@ Terminalde `claude` ile bir şey mi başlattınız? Kişi listesinin altındaki 
 ### 💾 Sohbeti dışa aktarma
 Bir sohbette **💾 Dışa aktar**'a tıklayın (ya da kişi listesinde sağ tıklayıp **Dışa aktar…**'ı seçin) ve **Markdown** ya da tek dosyalık bir **HTML** sayfası olarak kaydedin. Dosyada tüm konuşma saatleriyle, yazı rengin, ek adları ve kısa bir başlıkla yer alır; HTML açık ve koyu moda uyum sağlar.
 
+### ⌨️ Slash komutları
+İleti kutusuna **/** yazınca kullanabileceğiniz komutlar listelenir. Claude sohbetlerinde Claude Code'un terminaldeki komutlarının aynısı gelir — **/compact**, **/context**, **/usage**, **/code-review**, skill'leriniz ve eklenti komutları — her biri kısa açıklamasıyla. **↑ ↓** ile seçin, **Tab** ile doldurun, **Enter** ile çalıştırın. Bazıları her sohbette, ChatGPT'de de çalışır: **/clear** (yeni oturum), **/export** ve **/nudge**. Yanıtlardaki tablolar (ör. **/context** çıktısı) gerçek tablo olarak gösterilir.
+
 ### 📎 Dosya ve resim gönderme
 **📎 Dosya gönder** düğmesine tıklayın, dosyaları sohbete sürükleyin ya da ⌘V / Ctrl+V ile yapıştırın (ekran görüntüleri dahil). Dosyalar, siz Gönder'e basana kadar mesaj kutusunun üstündeki tepside bekler. Claude resimleri açmasına gerek kalmadan hemen görür. Diğer dosya ve klasörlerin yolunu alır ve onları kendisi açar; proje klasörünün dışındaysa önce bir izin kartı çıkar. Geçmişte resimler küçük resim, dosyalar kart olarak görünür; tıklayınca açılırlar.
 

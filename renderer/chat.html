@@ -106,6 +106,17 @@
   }
   body.dragging #drop { display: grid; }
   #drop span { padding: 12px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px #0004; }
+  .slashpop { padding: 4px; }
+  .slashpop h4 { margin: 2px 4px 4px; }
+  .slashpop .items { max-height: 232px; overflow-y: auto; overflow-x: hidden; border: 1px solid var(--line); background: var(--field); }
+  .slashpop .item { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; white-space: nowrap; cursor: default; color: var(--ink); }
+  .slashpop .item:hover { background: var(--hover); }
+  .slashpop .item.on { background: var(--sel); }
+  .slashpop .nm { font-weight: bold; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .slashpop .arg { color: var(--label); font-size: 11px; flex: 0 2 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+  .slashpop .tag { flex: none; font-size: 10px; padding: 0 4px; border: 1px solid var(--sel-border); border-radius: 3px; color: var(--label); }
+  .slashpop .ds { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--label); font-size: 11px; }
+  .slashpop .none { padding: 4px 6px 6px; color: var(--label); font-size: 11px; }
   .fontpop { width: 330px; }
   .fontpop .fonts { height: 176px; overflow-y: auto; border: 1px solid var(--line); background: var(--field); margin-bottom: 8px; }
   .fontpop .fonts .grp { padding: 3px 6px; font-weight: bold; color: var(--label); background: var(--bar-bg); position: sticky; top: 0; }

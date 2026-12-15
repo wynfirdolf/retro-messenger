@@ -147,6 +147,28 @@ function statsFor(id) {
   };
 }
 
+// ---------- Slash commands ----------
+// The commands Claude Code accepts come with each session's start; they are remembered per kind of chat
+// (project chats see skills and plugins, plain chats only the built-ins) so the list is ready next time.
+const slashCache = { claude: null, 'claude-chat': null };
+const slashFile = () => path.join(app.getPath('userData'), 'slash-commands.json');
+function loadSlashCache() {
+  try { Object.assign(slashCache, JSON.parse(fs.readFileSync(slashFile(), 'utf8'))); } catch { /* none yet */ }
+}
+const slashKind = (chat) => (chat.provider === 'claude-chat' ? 'claude-chat' : String(chat.provider).startsWith('codex') ? null : 'claude');
+const commandsFor = (chat) => (chat && slashKind(chat) ? slashCache[slashKind(chat)] || null : null);
+
+function updateCommands(chat, ev) {
+  const kind = slashKind(chat);
+  if (!kind) return;
+  const old = slashCache[kind] || { names: [], commands: [] };
+  const next = { names: ev.names || old.names, commands: ev.commands || old.commands };
+  if (JSON.stringify(next) === JSON.stringify(old)) return;
+  slashCache[kind] = next;
+  try { fs.writeFileSync(slashFile(), JSON.stringify(slashCache)); } catch { /* not important */ }
+  for (const c of store.chats()) if (slashKind(c) === kind) sendToChat(c.id, 'commands', next);
+}
+
 function sendStats(id) {
   sendToChat(id, 'stats', statsFor(id));
 }
@@ -402,6 +424,12 @@ function handleEvent(id, ev) {
       sendStats(id);
       return;
     }
+    case 'commands':
+      updateCommands(chat, ev);
+      return;
+    case 'note':
+      addAndShow(id, { from: 'system', text: ev.text });
+      break;
     case 'text':
       addAndShow(id, { from: 'claude', text: ev.text });
       break;
@@ -547,6 +575,7 @@ ipcMain.handle('codex:models', () => codexModels());
 
 ipcMain.handle('chat:get', (_e, id) => ({
   stats: statsFor(id),
+  commands: commandsFor(store.getChat(id)),
   codexModels: String(store.getChat(id)?.provider).startsWith('codex') ? codexModels() : [],
   chat: store.getChat(id),
   busy: busy.has(id),
@@ -818,6 +847,7 @@ app.whenReady().then(() => {
   env.codexPath = findCodex(env.env);
   sounds.ensure(app);
   customFonts.ensure(app);
+  loadSlashCache();
   updater.on('change', pushState);
   if (UPDATES) updater.start(() => store.profile().autoUpdate !== false);
   createListWindow();

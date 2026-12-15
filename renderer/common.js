@@ -139,6 +139,14 @@ function autolink(html) {
 
 // Simple, safe markdown: escape first, then code blocks, inline code, links, bold and italic.
 // Inline code and links are set aside while the rest is formatted, so nothing inside them changes.
+// A markdown table (| a | b | over |---|---|) becomes an HTML table; other pipe lines stay as they are.
+function mdTable(block) {
+  const rows = block.replace(/\n$/, '').split('\n').map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+  if (rows.length < 2 || !rows[1].every((c) => /^:?-{2,}:?$/.test(c))) return block;
+  const cells = (r, tag) => `<tr>${r.map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`;
+  return `<table class="md">${cells(rows[0], 'th')}${rows.slice(2).map((r) => cells(r, 'td')).join('')}</table>`;
+}
+
 function fmt(text) {
   const parts = String(text).split(/```[\w+-]*\n?([\s\S]*?)```/g);
   return parts
@@ -159,6 +167,7 @@ function fmt(text) {
         .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
         .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<i>$2</i>')
         .replace(/^#{1,6} (.+)$/gm, '<b>$1</b>')
+        .replace(/(?:^\|.*\|[ \t]*(?:\n|$))+/gm, mdTable)
         .replace(/\n/g, '<br>')
         .replace(/\u0001(\d+)\u0001/g, (m, n) => kept[n]);
     })

@@ -108,12 +108,23 @@ function setBusy(b) {
 
 async function send() {
   const raw = input.value.trim();
+  closeSlash();
+  // Retro Messenger's own commands (/clear, /export, /nudge) run here, even while a reply is coming.
+  const app = !attachments.length && /^\/(\S+)$/.exec(raw);
+  const appCmd = app && APP_COMMANDS.find((c) => c.name === app[1] || c.alias === app[1]);
+  if (appCmd) {
+    input.value = '';
+    appCmd.run();
+    return;
+  }
   if ((!raw && !attachments.length) || busy) return;
   const files = attachments.map((f) => f.path);
   input.value = '';
   attachments = [];
   renderTray();
-  await rm.send(id, raw ? applyShortcuts(raw) : '', profile.font || null, files);
+  // A slash command goes to Claude exactly as typed; emoticon shortcuts would break e.g. "/loop 5m :)".
+  const text = raw.startsWith('/') ? raw : raw ? applyShortcuts(raw) : '';
+  await rm.send(id, text, profile.font || null, files);
 }
 
 // ---------- Dosya ekleri ----------
@@ -209,7 +220,106 @@ input.addEventListener('paste', async (e) => {
   addAttachments(out.filter(Boolean));
 });
 
+// ---------- Slash commands ----------
+
+const APP_COMMANDS = [
+  { name: 'clear', alias: 'new', run: () => rm.newSession(id) },
+  { name: 'export', run: () => rm.exportChat(id) },
+  { name: 'nudge', run: () => rm.nudge(id) },
+];
+// Shown before Claude Code has reported its own list for the first time.
+const FALLBACK_COMMANDS = ['compact', 'context', 'usage'];
+let cliCommands = null; // { names, commands } from the main process
+let slashItems = [];
+let slashSel = 0;
+
+function allCommands() {
+  const out = APP_COMMANDS.map((c) => ({ name: c.name, description: t(`slash.${c.name}`), app: true }));
+  if (isCodex()) return out;
+  const info = new Map((cliCommands?.commands || []).map((c) => [c.name, c]));
+  const names = cliCommands?.names?.length ? cliCommands.names : FALLBACK_COMMANDS;
+  for (const name of names) {
+    if (name.startsWith('__') || APP_COMMANDS.some((c) => c.name === name)) continue;
+    const c = info.get(name) || {};
+    out.push({ name, description: c.description || (FALLBACK_COMMANDS.includes(name) ? t(`slash.${name}`) : ''), argumentHint: c.argumentHint || '' });
+  }
+  return out;
+}
+
+function closeSlash() {
+  $('.slashpop')?.remove();
+  slashItems = [];
+}
+
+// The list opens while the message is a single word starting with "/".
+function updateSlash() {
+  const m = /^\/([^\s]*)$/.exec(input.value);
+  if (!m || document.activeElement !== input) return closeSlash();
+  const q = m[1].toLowerCase();
+  const all = allCommands();
+  // Plain commands (/context) before plugin ones (/plugin:skill) that start the same way.
+  const starts = all.filter((c) => c.name.toLowerCase().startsWith(q)).sort((a, b) => a.name.includes(':') - b.name.includes(':'));
+  const contains = all.filter((c) => !starts.includes(c) && c.name.toLowerCase().includes(q));
+  const prev = slashItems[slashSel]?.name;
+  slashItems = starts.concat(contains);
+  slashSel = Math.max(0, slashItems.findIndex((c) => c.name === prev));
+  renderSlash();
+}
+
+function renderSlash() {
+  let pop = $('.slashpop');
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.className = 'popover slashpop';
+    document.body.appendChild(pop);
+    pop.addEventListener('mousedown', (e) => {
+      e.preventDefault(); // keep the focus in the message box
+      const b = e.target.closest('[data-i]');
+      if (b) pickSlash(Number(b.dataset.i), true);
+    });
+  }
+  let html = `<h4>${esc(t('slash.title'))}</h4>`;
+  if (!slashItems.length) html += `<div class="none">${esc(t('slash.none'))}</div>`;
+  html += '<div class="items">' + slashItems.map((c, i) => `<div class="item${i === slashSel ? ' on' : ''}" data-i="${i}" title="${esc(c.description)}">
+      <span class="nm">/${esc(c.name)}</span>${c.argumentHint ? `<span class="arg">${esc(c.argumentHint)}</span>` : ''}
+      ${c.app ? `<span class="tag">${esc(t('slash.app'))}</span>` : ''}
+      <span class="ds">${esc(c.description)}</span></div>`).join('') + '</div>';
+  pop.innerHTML = html;
+  const r = $('.compose').getBoundingClientRect();
+  pop.style.left = `${r.left}px`;
+  pop.style.width = `${Math.min(r.width, 520)}px`;
+  pop.style.top = `${Math.max(6, r.top - pop.getBoundingClientRect().height - 4)}px`;
+  pop.querySelector('.item.on')?.scrollIntoView({ block: 'nearest' });
+}
+
+// Tab fills the command in; Enter (or a click) also runs it when it needs nothing more.
+function pickSlash(i, run) {
+  const c = slashItems[i];
+  if (!c) return;
+  const typedInFull = input.value.trim() === `/${c.name}`;
+  input.value = `/${c.name}${c.argumentHint ? ' ' : ''}`;
+  closeSlash();
+  input.focus();
+  if (run && (!c.argumentHint || typedInFull)) send();
+}
+
+input.addEventListener('input', updateSlash);
+input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) closeSlash(); }, 100));
+window.addEventListener('resize', () => { if ($('.slashpop')) renderSlash(); });
+rm.on('commands', (c) => { cliCommands = c; if ($('.slashpop')) updateSlash(); });
+
 input.addEventListener('keydown', (e) => {
+  if ($('.slashpop') && !e.isComposing) {
+    const n = slashItems.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (n) slashSel = (slashSel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      return renderSlash();
+    }
+    if (e.key === 'Escape') { e.preventDefault(); return closeSlash(); }
+    if (e.key === 'Tab' && n) { e.preventDefault(); return pickSlash(slashSel, false); }
+    if (e.key === 'Enter' && !e.shiftKey && n) { e.preventDefault(); return pickSlash(slashSel, true); }
+  }
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     send();
@@ -596,6 +706,7 @@ rm.on('shake', () => {
   busy = res.busy;
   codexModels = res.codexModels || [];
   stats = res.stats || null;
+  cliCommands = res.commands || null;
   if (!chat) return window.close();
   await loadCustomFonts();
   renderChrome();
