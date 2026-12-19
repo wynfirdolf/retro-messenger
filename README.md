@@ -100,6 +100,8 @@ Click **Start a new chat** and choose one of four:
 - **Claude Code** in a project folder, for coding.
 - **ChatGPT (Codex)** in a project folder.
 
+<img src="docs/newchat.png" alt="Start a new chat menu" width="300">
+
  ChatGPT chats use the Codex CLI that comes with the ChatGPT app (or one on your PATH) and the ChatGPT account already signed in on your computer, so there's no login in Retro Messenger. You pick the model from your account's list (GPT-6.2-Sol, Astra…), the reasoning effort, and how much it may touch: read only, edit the project folder, or full access. ChatGPT chats get a green badge in your contact list.
 
 <img src="docs/chatgpt.png" alt="A ChatGPT chat" width="70%">
@@ -109,6 +111,8 @@ Click **💾 Export** in a conversation (or right-click it in the contact list a
 
 ### ⌨️ Slash commands
 Type **/** in the message box to see the commands you can use. Claude chats list the same commands Claude Code has in the terminal — **/compact**, **/context**, **/usage**, **/code-review**, your skills and plugin commands — each with a short description. Use **↑ ↓** to choose, **Tab** to fill it in, **Enter** to run it. A few work in every chat, ChatGPT ones too: **/clear** (start a new session), **/export** and **/nudge**. Tables in replies (like the one **/context** prints) are shown as real tables.
+
+<img src="docs/slash.png" alt="Slash command menu" width="70%">
 
 ### 📎 Send files and images
 Click **📎 Send files**, drag files onto the conversation, or paste with ⌘V / Ctrl+V (screenshots too). They wait in a tray above the message box until you hit Send. Claude sees images right away, without opening them. For other files and folders it gets the path and opens them itself; if they're outside the project folder, you'll get a permission card first. In the history, images show as thumbnails and files as chips; click one to open it.

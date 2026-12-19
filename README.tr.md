@@ -100,6 +100,8 @@ Terminalde `claude` ile bir şey mi başlattınız? Kişi listesinin altındaki 
 - **Claude Code**, kod yazmak için bir proje klasöründe.
 - **ChatGPT (Codex)**, bir proje klasöründe.
 
+<img src="docs/tr/newchat.png" alt="Yeni sohbet menüsü" width="300">
+
  ChatGPT sohbetleri, ChatGPT uygulamasıyla gelen Codex CLI'ı (ya da PATH'teki Codex'i) ve bilgisayarınızda zaten giriş yapılmış ChatGPT hesabını kullanır; Retro Messenger'da giriş yapmanız gerekmez. Modeli hesabınızdaki listeden (GPT-6.2-Sol, Astra…), düşünme eforunu ve ne kadar yetkisi olacağını (yalnızca okuma, proje klasörünü düzenleme ya da tam yetki) seçersiniz. ChatGPT sohbetleri kişi listesinde yeşil bir etiketle görünür.
 
 <img src="docs/tr/chatgpt.png" alt="Bir ChatGPT sohbeti" width="70%">
@@ -109,6 +111,8 @@ Bir sohbette **💾 Dışa aktar**'a tıklayın (ya da kişi listesinde sağ tı
 
 ### ⌨️ Slash komutları
 İleti kutusuna **/** yazınca kullanabileceğiniz komutlar listelenir. Claude sohbetlerinde Claude Code'un terminaldeki komutlarının aynısı gelir — **/compact**, **/context**, **/usage**, **/code-review**, skill'leriniz ve eklenti komutları — her biri kısa açıklamasıyla. **↑ ↓** ile seçin, **Tab** ile doldurun, **Enter** ile çalıştırın. Bazıları her sohbette, ChatGPT'de de çalışır: **/clear** (yeni oturum), **/export** ve **/nudge**. Yanıtlardaki tablolar (ör. **/context** çıktısı) gerçek tablo olarak gösterilir.
+
+<img src="docs/tr/slash.png" alt="Slash komut menüsü" width="70%">
 
 ### 📎 Dosya ve resim gönderme
 **📎 Dosya gönder** düğmesine tıklayın, dosyaları sohbete sürükleyin ya da ⌘V / Ctrl+V ile yapıştırın (ekran görüntüleri dahil). Dosyalar, siz Gönder'e basana kadar mesaj kutusunun üstündeki tepside bekler. Claude resimleri açmasına gerek kalmadan hemen görür. Diğer dosya ve klasörlerin yolunu alır ve onları kendisi açar; proje klasörünün dışındaysa önce bir izin kartı çıkar. Geçmişte resimler küçük resim, dosyalar kart olarak görünür; tıklayınca açılırlar.
