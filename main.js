@@ -13,6 +13,7 @@ const updater = require('./src/updater');
 const UPDATES = process.platform === 'darwin' || process.platform === 'win32';
 const sounds = require('./src/sounds');
 const customFonts = require('./src/customfonts');
+const { summarize, endsWithQuestion } = require('./src/summary');
 const I18N = require('./renderer/i18n');
 const MODELS = require('./renderer/models');
 
@@ -32,6 +33,10 @@ const busy = new Set();
 const pending = new Map(); // sohbet id -> Map(istek id -> izin isteği)
 const userDenied = new Set(); // bu turda kullanıcının bir isteği reddettiği sohbetler
 const unread = new Set();
+const asking = new Set(); // chats whose last reply is waiting for the user's answer
+const summaries = new Map(); // chat id -> one-line "while you were away" summary
+const turns = new Map(); // chat id -> { user, steps } for the turn in progress
+const queuedNudge = new Set(); // nudges sent while Claude was busy, answered when the step ends
 
 const alive = (w) => w && !w.isDestroyed();
 const currentLang = () => I18N.resolveLang(store.profile().lang, app.getLocale());
@@ -127,6 +132,8 @@ function snapshot() {
       busy: busy.has(c.id),
       waiting: !!pending.get(c.id)?.size,
       unread: unread.has(c.id),
+      asking: asking.has(c.id),
+      summary: summaries.get(c.id) || '',
       last: lastSnippet(c),
     })),
   };
@@ -432,9 +439,11 @@ function handleEvent(id, ev) {
       break;
     case 'text':
       addAndShow(id, { from: 'claude', text: ev.text });
+      turns.get(id)?.steps.push({ kind: 'text', text: ev.text });
       break;
     case 'tool':
       addAndShow(id, { from: 'tool', text: ev.text });
+      turns.get(id)?.steps.push({ kind: 'tool', text: ev.text });
       break;
     case 'permission': {
       if (!pending.has(id)) pending.set(id, new Map());
@@ -449,6 +458,7 @@ function handleEvent(id, ev) {
       break;
     case 'error':
       busy.delete(id);
+      queuedNudge.delete(id);
       addAndShow(id, { from: 'error', text: ev.text });
       sendToChat(id, 'busy', false);
       break;
@@ -463,22 +473,59 @@ function handleEvent(id, ev) {
         });
       }
       sendToChat(id, 'busy', false);
-      onReplyFinished(chat);
+      turnFinished(chat, ev);
       break;
   }
   pushState();
 }
 
-function onReplyFinished(chat) {
+// Returns true when the user wasn't looking (the chat window isn't in front).
+function onReplyFinished(chat, question) {
   const win = chatWins.get(chat.id);
-  if (alive(win) && win.isFocused()) return;
+  if (alive(win) && win.isFocused()) return false;
   unread.add(chat.id);
   updateBadge();
   if (alive(win)) win.flashFrame(true);
-  if (store.profile().status === 'busy') return;
+  if (store.profile().status === 'busy') return true;
   playSound('message', chat.id);
-  showToast(chat, lastSnippet(chat) || t('sys.replyReady'));
-  if (isMac && app.dock) app.dock.bounce('informational');
+  showToast(chat, (question ? '🙋 ' : '') + (lastSnippet(chat) || t('sys.replyReady')));
+  if (isMac && app.dock) app.dock.bounce(question ? 'critical' : 'informational');
+  return true;
+}
+
+function setAsking(id, on) {
+  if (on) asking.add(id); else asking.delete(id);
+  sendToChat(id, 'asking', on);
+}
+
+// Clears what belonged to the last reply once the user writes again (or starts over).
+function clearTurnState(id) {
+  setAsking(id, false);
+  summaries.delete(id);
+}
+
+// A reply ended: answer a nudge that came in meanwhile, mark a question, and summarize if the user was away.
+function turnFinished(chat, ev) {
+  const id = chat.id;
+  const turn = turns.get(id);
+  turns.delete(id);
+  if (queuedNudge.delete(id) && !ev.isError) {
+    setTimeout(() => sendToClaude(id, t('nudgePrompt')), 400);
+    return;
+  }
+  const lastText = [...(turn?.steps || [])].reverse().find((s) => s.kind === 'text')?.text || '';
+  const question = !ev.isError && endsWithQuestion(lastText);
+  setAsking(id, question);
+  const away = onReplyFinished(chat, question);
+  if (!away || !turn || ev.isError || store.profile().awaySummary === false) return;
+  summarize(env, currentLang(), turn).then((r) => {
+    // Skip it if the user has already written again.
+    if (!r || !store.getChat(id) || busy.has(id) || turns.has(id)) return;
+    summaries.set(id, r.line);
+    setAsking(id, r.needsYou);
+    addAndShow(id, { from: 'system', text: '📝 ' + r.line });
+    pushState();
+  });
 }
 
 // A permission request is urgent: always notify unless the chat window is in front.
@@ -497,6 +544,9 @@ function sendToClaude(id, content) {
   if (!chat || busy.has(id)) return false;
   busy.add(id);
   userDenied.delete(id);
+  clearTurnState(id);
+  const userText = typeof content === 'string' ? content : (content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+  turns.set(id, { user: userText, steps: [] });
   sendToChat(id, 'busy', true);
   if (!getSession(chat).send(content)) {
     busy.delete(id);
@@ -579,6 +629,7 @@ ipcMain.handle('chat:get', (_e, id) => ({
   codexModels: String(store.getChat(id)?.provider).startsWith('codex') ? codexModels() : [],
   chat: store.getChat(id),
   busy: busy.has(id),
+  asking: asking.has(id),
   profile: store.profile(),
   pending: [...(pending.get(id)?.values() || [])],
 }));
@@ -756,6 +807,8 @@ ipcMain.handle('file:open', (_e, p) => {
 ipcMain.handle('chat:stop', (_e, id) => {
   if (!busy.has(id)) return;
   resetSession(id);
+  queuedNudge.delete(id);
+  turns.delete(id);
   addAndShow(id, { from: 'system', text: t('sys.stopped') });
   sendToChat(id, 'busy', false);
   pushState();
@@ -766,6 +819,12 @@ ipcMain.handle('chat:nudge', (e, id) => {
   sendToChat(id, 'shake');
   playSound('nudge', id);
   addAndShow(id, { from: 'system', text: t('sys.nudged') });
+  // While Claude works, the nudge waits for the current step to finish instead of being lost.
+  if (busy.has(id)) {
+    if (!queuedNudge.has(id)) addAndShow(id, { from: 'system', text: t('sys.nudgeQueued', { name: store.getChat(id)?.name || '' }) });
+    queuedNudge.add(id);
+    return;
+  }
   sendToClaude(id, t('nudgePrompt'));
 });
 
@@ -800,6 +859,9 @@ ipcMain.handle('chat:reveal', (_e, id) => {
 
 ipcMain.handle('chat:new-session', (_e, id) => {
   resetSession(id);
+  queuedNudge.delete(id);
+  turns.delete(id);
+  clearTurnState(id);
   store.updateChat(id, { sessionId: null });
   addAndShow(id, { from: 'system', text: t('sys.newSession') });
   sendToChat(id, 'busy', false);

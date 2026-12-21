@@ -67,7 +67,7 @@ Sohbetleri sabitleyebilir, yeniden adlandırabilir ve arayabilirsiniz. Kişisel 
 <td width="50%" valign="top">
 
 ### 📳 Titreşim
-Titreşim düğmesi pencereyi sallar, ses çalar ve Claude'a dikkatini çekmek istediğinizi iletir. Claude kısa bir cevapla ne durumda olduğunu söyler; uzun işlerde hızlıca durum sormanın en eğlenceli yolu.
+Titreşim düğmesi pencereyi sallar, ses çalar ve Claude'a dikkatini çekmek istediğinizi iletir. Claude kısa bir cevapla ne durumda olduğunu söyler; uzun işlerde hızlıca durum sormanın en eğlenceli yolu. Claude o sırada bir işin ortasındaysa titreşim bekler ve o adım biter bitmez cevabını alır.
 
 ### 🔔 Bildirimler
 Pencere arka plandayken yanıt gelirse:
@@ -75,6 +75,10 @@ Pencere arka plandayken yanıt gelirse:
 - ses çalar,
 - sağ altta bildirim kutusu açılır,
 - Dock simgesi zıplar ve rozet sayısı görünür (Windows'ta görev çubuğu düğmesi yanıp söner ve kırmızı bir nokta çıkar).
+
+Her kişi ne yaptığını gösterir: 🟡 çalışıyor, 🔴 izninizi bekliyor, 🟣 cevabınızı bekliyor (yanıt bir soruyla bitti), 🟠 okumadığınız yeni bir yanıt var.
+
+**Döndüğünüzde:** Siz yokken biten bir yanıt için sohbette ve kişinin altında tek satırlık bir özet çıkar, ör. `✅ ContactForm.tsx düzeltildi · ⛔ login testi TEST_API_URL istiyor · 🙋 Varsayılan eklensin mi?`. Bu satırı küçük bir model (Claude Haiku) ayrı bir çağrıyla yazar, konuşmanın kendisi etkilenmez; **Ayarlar → Mesajlar**'dan kapatabilirsiniz.
 
 Durumunuz "Meşgul" ise hepsi susar.
 

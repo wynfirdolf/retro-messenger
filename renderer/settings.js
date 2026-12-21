@@ -35,6 +35,7 @@ function render() {
   ], p.linkClick || 'click', (v) => rm.updateProfile({ linkClick: v }));
 
   $('#snd-on').checked = p.sounds !== false;
+  $('#away-summary').checked = p.awaySummary !== false;
   $('#snd-app').checked = p.appSounds !== false;
   $('#snd-app').disabled = p.sounds === false;
   $('#snd-app-row').style.opacity = p.sounds === false ? '0.5' : '';
@@ -106,6 +107,7 @@ $('#fnt-list').addEventListener('click', async (e) => {
 $('#fnt-add').onclick = async () => { await rm.pickCustomFonts(); renderFonts(); };
 $('#fnt-open').onclick = () => rm.openCustomFontsFolder();
 $('#snd-on').onchange = (e) => rm.updateProfile({ sounds: e.target.checked });
+$('#away-summary').onchange = (e) => rm.updateProfile({ awaySummary: e.target.checked });
 $('#snd-app').onchange = (e) => rm.updateProfile({ appSounds: e.target.checked });
 window.addEventListener('focus', renderSounds);
 

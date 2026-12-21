@@ -4,6 +4,7 @@ const id = new URLSearchParams(location.search).get('id');
 let chat = null;
 let profile = null;
 let busy = false;
+let asking = false; // the last reply is waiting for the user's answer
 let live = null; // akmakta olan Claude iletisi
 let liveText = '';
 let lastDay = '';
@@ -85,6 +86,8 @@ function renderStatus() {
     s.innerHTML = `<span class="waiting blink">${esc(t('ask.waiting', { name: chat.name }))}</span>`;
   } else if (busy) {
     s.innerHTML = `<span class="typing pulse">${esc(t('chat.typing', { name: chat.name }))}</span>`;
+  } else if (asking) {
+    s.innerHTML = `<span class="asking">${esc(t('chat.asking', { name: chat.name }))}</span>`;
   } else {
     const last = [...chat.messages].reverse().find((m) => m.from === 'claude');
     s.textContent = last
@@ -670,6 +673,7 @@ rm.on('delta', (text) => {
 });
 
 rm.on('busy', setBusy);
+rm.on('asking', (on) => { asking = !!on; renderStatus(); });
 
 rm.on('chat-updated', (c) => {
   chat = c;
@@ -704,6 +708,7 @@ rm.on('shake', () => {
   chat = res.chat;
   profile = res.profile;
   busy = res.busy;
+  asking = !!res.asking;
   codexModels = res.codexModels || [];
   stats = res.stats || null;
   cliCommands = res.commands || null;

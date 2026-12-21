@@ -67,7 +67,7 @@ Pin, rename and search your chats. Set a personal message and a status (Online, 
 <td width="50%" valign="top">
 
 ### 📳 Nudge
-The Nudge button shakes the window, plays a sound and tells Claude you want its attention. Claude answers with a short note on where things stand, which makes it the most fun way to check on a long task.
+The Nudge button shakes the window, plays a sound and tells Claude you want its attention. Claude answers with a short note on where things stand, which makes it the most fun way to check on a long task. If Claude is in the middle of something, the nudge waits and gets its answer as soon as that step is done.
 
 ### 🔔 Notifications
 When a reply arrives while the window is in the background:
@@ -75,6 +75,10 @@ When a reply arrives while the window is in the background:
 - a sound plays,
 - a toast pops up in the corner,
 - the Dock icon bounces and shows a badge (on Windows, the taskbar button flashes and gets a red dot).
+
+Each contact shows what it's doing: 🟡 working, 🔴 waiting for your permission, 🟣 waiting for your answer (the reply ended with a question), 🟠 a new reply you haven't read.
+
+**When you come back:** if a reply finishes while you're away, a one-line summary appears in the chat and under the contact, e.g. `✅ Fixed ContactForm.tsx · ⛔ login test needs TEST_API_URL · 🙋 Add a default?`. A small model (Claude Haiku) writes it in a separate call, so the conversation itself isn't affected; turn it off in **Settings → Messages**.
 
 Set your status to "Busy" to silence all of it.
 

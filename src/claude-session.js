@@ -59,7 +59,7 @@ function resolveEnvironment() {
 // none of ours contain characters cmd would still expand (% ! ^ & | < >), only spaces at most.
 function spawnCli(file, args, opts) {
   if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(file)) {
-    const q = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '""')}"` : a);
+    const q = (a) => (a === '' || /[\s"]/.test(a) ? `"${a.replace(/"/g, '""')}"` : a);
     const line = [file, ...args].map(q).join(' ');
     return spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { ...opts, windowsHide: true, windowsVerbatimArguments: true });
   }
