@@ -98,6 +98,7 @@ const TOOL_KEYS = {
   Task: ['tool.Task', (i) => short(i.description || i.prompt, 60)],
   Agent: ['tool.Task', (i) => short(i.description || i.prompt, 60)],
   TodoWrite: ['tool.TodoWrite', () => ''],
+  AskUserQuestion: ['tool.Ask', (i) => short(i.questions?.[0]?.question)],
 };
 
 // The short thing a tool acts on (a command, a file name, a URL), for one-line notes.
@@ -188,17 +189,13 @@ class ClaudeSession extends EventEmitter {
       // A plain Claude conversation: no coding project, only web search, web pages and reading files the user sends.
       args.push(
         '--permission-mode', 'default',
-        '--tools', 'WebSearch,WebFetch,Read',
+        '--tools', 'WebSearch,WebFetch,Read,AskUserQuestion',
         '--allowedTools', 'WebSearch,WebFetch',
         '--strict-mcp-config',
         '--system-prompt', CHAT_SYSTEM_PROMPT,
       );
     } else {
-      args.push(
-        '--permission-mode', this.permissionMode,
-        // Multiple-choice questions would need their own UI; Claude asks in plain text instead.
-        '--disallowedTools', 'AskUserQuestion',
-      );
+      args.push('--permission-mode', this.permissionMode);
     }
     if (this.model) args.push('--model', this.model);
     if (this.effort) args.push('--effort', this.effort);
@@ -237,6 +234,15 @@ class ClaudeSession extends EventEmitter {
     this.busy = true;
     this.proc.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content } }) + '\n');
     return true;
+  }
+
+  // Answers Claude's own questions (AskUserQuestion): { question text: answer }. null = the user skipped them.
+  answerQuestions(requestId, answers, request) {
+    if (!this.proc) return;
+    const response = answers
+      ? { behavior: 'allow', updatedInput: { ...request.input, answers } }
+      : { behavior: 'deny', message: 'The user chose not to answer these questions. Continue with your best judgment, or stop if you cannot go on without an answer.' };
+    this.write({ type: 'control_response', response: { subtype: 'success', request_id: requestId, response } });
   }
 
   // decision: 'allow' | 'always' | 'deny'. 'always' adds Claude's suggested rules for this session only.

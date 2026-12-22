@@ -27,6 +27,8 @@ function render() {
     ['dark', t('theme.dark')],
   ], p.theme || 'system', (v) => rm.updateProfile({ theme: v }));
   $('#lang').value = p.lang || 'auto';
+  $('#skins').innerHTML = [['blue', '#1c6be8', '#dbe8f8'], ['silver', '#b9bbcc', '#eeeef4'], ['olive', '#7f9349', '#e8eed4']]
+    .map(([k, a, b]) => `<button data-skin="${k}" class="${(p.skin || 'blue') === k ? 'on' : ''}"><i style="--a:${a};--b:${b}"></i>${esc(t(`skin.${k}`))}</button>`).join('');
 
   const mac = rm.platform === 'darwin';
   radios($('#links'), 'links', [
@@ -108,6 +110,7 @@ $('#fnt-list').addEventListener('click', async (e) => {
 $('#fnt-add').onclick = async () => { await rm.pickCustomFonts(); renderFonts(); };
 $('#fnt-open').onclick = () => rm.openCustomFontsFolder();
 $('#snd-on').onchange = (e) => rm.updateProfile({ sounds: e.target.checked });
+$('#skins').onclick = (e) => { const b = e.target.closest('button'); if (b) rm.updateProfile({ skin: b.dataset.skin }); };
 $('#limit-alert').onchange = (e) => rm.updateProfile({ limitAlert: e.target.checked });
 $('#away-summary').onchange = (e) => rm.updateProfile({ awaySummary: e.target.checked });
 $('#snd-app').onchange = (e) => rm.updateProfile({ appSounds: e.target.checked });

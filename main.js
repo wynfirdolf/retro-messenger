@@ -15,6 +15,7 @@ const sounds = require('./src/sounds');
 const customFonts = require('./src/customfonts');
 const { summarize, endsWithQuestion } = require('./src/summary');
 const { searchMessages } = require('./src/search');
+const wallpapers = require('./src/wallpapers');
 const I18N = require('./renderer/i18n');
 const MODELS = require('./renderer/models');
 
@@ -112,6 +113,10 @@ function buildContent(text, files, provider = 'claude') {
   return blocks;
 }
 
+// Requests waiting for the user: Claude's questions (question = true) or permission requests.
+const isQuestion = (req) => req.tool === 'AskUserQuestion';
+const hasPending = (id, question) => [...(pending.get(id)?.values() || [])].some((r) => isQuestion(r) === question);
+
 function snapshot() {
   return {
     profile: store.profile(),
@@ -135,9 +140,9 @@ function snapshot() {
       scheduledAt: c.scheduled?.length ? Math.min(...c.scheduled.map((s) => s.at)) : null,
       updatedAt: c.updatedAt,
       busy: busy.has(c.id),
-      waiting: !!pending.get(c.id)?.size,
+      waiting: hasPending(c.id, false),
       unread: unread.has(c.id),
-      asking: asking.has(c.id),
+      asking: asking.has(c.id) || hasPending(c.id, true),
       summary: summaries.get(c.id) || '',
       last: lastSnippet(c),
     })),
@@ -547,7 +552,7 @@ function askForAttention(chat, req) {
   if (isMac && app.dock) app.dock.bounce('critical');
   if (store.profile().status === 'busy') return;
   playSound('nudge', chat.id);
-  showToast(chat, `🔐 ${t('ask.toast', { what: req.summary })}`);
+  showToast(chat, isQuestion(req) ? `🙋 ${req.input.questions?.[0]?.question || t('chat.asking', { name: chat.name })}` : `🔐 ${t('ask.toast', { what: req.summary })}`);
 }
 
 function sendToClaude(id, content) {
@@ -668,6 +673,62 @@ ipcMain.handle('schedule:now', (_e, id, itemId) => {
   runScheduled();
 });
 
+// ---------- Conversation backgrounds ----------
+// chat.wallpaper = { id, file? }; a chat without its own uses the one chosen for every chat (store 'wallpaper').
+
+const wallpaperFor = (chat) => wallpapers.resolve(chat?.wallpaper || store.get('wallpaper'));
+
+function pruneWallpapers() {
+  const all = [store.get('wallpaper'), ...store.chats().map((c) => c.wallpaper)];
+  wallpapers.prune(new Set(all.map((w) => w?.file).filter(Boolean)));
+}
+
+function setWallpaper(id, wp) {
+  if (!store.updateChat(id, { wallpaper: wp })) return;
+  pruneWallpapers();
+  sendToChat(id, 'wallpaper', wallpaperFor(store.getChat(id)));
+}
+
+ipcMain.handle('wallpaper:set', (_e, id, wpId) => {
+  if (wallpapers.PRESETS.includes(wpId)) setWallpaper(id, { id: wpId });
+});
+ipcMain.handle('wallpaper:pick', async (e, id) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const r = await dialog.showOpenDialog(win, {
+    title: t('wp.pickTitle'), buttonLabel: t('dlg.choose'), properties: ['openFile'],
+    filters: [{ name: t('wp.pickTitle'), extensions: wallpapers.EXTENSIONS }],
+  });
+  if (r.canceled) return;
+  const file = wallpapers.add(r.filePaths[0]);
+  if (file) setWallpaper(id, { id: 'image', file });
+  else dialog.showErrorBox(t('wp.title'), t('wp.bad'));
+});
+// This chat's background becomes everyone's, replacing what other chats had.
+ipcMain.handle('wallpaper:all', (_e, id) => {
+  store.set('wallpaper', store.getChat(id)?.wallpaper || store.get('wallpaper'));
+  for (const c of store.chats()) {
+    if (c.wallpaper) store.updateChat(c.id, { wallpaper: null });
+    sendToChat(c.id, 'wallpaper', wallpaperFor(c));
+  }
+  pruneWallpapers();
+});
+
+// ---------- Message menu ----------
+
+ipcMain.handle('msg:star', (_e, id, key, on) => store.starMessage(id, key || {}, !!on));
+// Right-click on a message; the chosen action goes back to the page, which knows the message.
+ipcMain.on('msg:context-menu', (e, id, { own, starred, selection }) => {
+  const act = (action) => () => e.sender.send('msg-action', action);
+  Menu.buildFromTemplate([
+    ...(selection ? [{ label: t('msg.copySelection'), click: act('copySelection') }] : []),
+    { label: t('msg.copy'), click: act('copy') },
+    { label: t('msg.quote'), click: act('quote') },
+    ...(own ? [{ label: t('msg.resend'), enabled: !busy.has(id), click: act('resend') }] : []),
+    { type: 'separator' },
+    { label: t(starred ? 'msg.unstar' : 'msg.star'), click: act('star') },
+  ]).popup({ window: BrowserWindow.fromWebContents(e.sender) });
+});
+
 // ---------- Contact groups ----------
 
 const groups = () => store.get('groups');
@@ -734,12 +795,17 @@ ipcMain.on('lang', (e) => {
   e.returnValue = currentLang();
 });
 
+const SKINS = ['blue', 'silver', 'olive'];
+const currentSkin = () => (SKINS.includes(store.profile().skin) ? store.profile().skin : 'blue');
+ipcMain.on('skin', (e) => { e.returnValue = currentSkin(); });
+
 ipcMain.handle('profile:update', (_e, patch) => {
   const langBefore = currentLang();
   const wasSignedIn = store.profile().signedIn;
   store.updateProfile(patch);
   if (wasSignedIn && patch.signedIn === false) playGlobal('logoff');
   if ('theme' in patch) applyTheme();
+  if ('skin' in patch) for (const w of BrowserWindow.getAllWindows()) if (alive(w)) w.webContents.send('skin', currentSkin());
   if (currentLang() !== langBefore) {
     for (const w of BrowserWindow.getAllWindows()) if (alive(w)) w.webContents.reload();
     return;
@@ -801,8 +867,31 @@ ipcMain.handle('chat:get', (_e, id) => ({
   busy: busy.has(id),
   asking: asking.has(id),
   profile: store.profile(),
+  wallpaper: wallpaperFor(store.getChat(id)),
   pending: [...(pending.get(id)?.values() || [])],
 }));
+
+// answers: { question: answer } for the questions Claude asked, or null to skip them.
+ipcMain.handle('question:answer', (_e, id, requestId, answers) => {
+  const req = pending.get(id)?.get(requestId);
+  const s = sessions.get(id);
+  if (!req || !s || !isQuestion(req)) return;
+  const clean = {};
+  for (const q of answers ? req.input.questions || [] : []) {
+    const a = answers[q.question];
+    if (typeof a === 'string' && a.trim()) clean[q.question] = a.trim().slice(0, 4000);
+  }
+  const given = Object.keys(clean).length > 0;
+  pending.get(id).delete(requestId);
+  s.answerQuestions(requestId, given ? clean : null, req);
+  if (!given) userDenied.add(id);
+  sendToChat(id, 'permission-done', requestId);
+  const what = (req.input.questions || []).filter((q) => clean[q.question]).map((q) => (q.header ? `${q.header}: ` : '') + clean[q.question]).join(' · ');
+  const text = given ? t('q.answered', { what }) : t('q.skipped');
+  addAndShow(id, { from: 'system', text });
+  turns.get(id)?.steps.push({ kind: 'tool', text });
+  pushState();
+});
 
 ipcMain.handle('perm:answer', (_e, id, requestId, decision) => {
   const req = pending.get(id)?.get(requestId);
@@ -852,6 +941,7 @@ ipcMain.handle('chat:delete', async (e, id) => {
   unread.delete(id);
   updateBadge();
   store.deleteChat(id);
+  pruneWallpapers();
   pushState();
 });
 
@@ -1091,6 +1181,7 @@ app.whenReady().then(() => {
   env.codexPath = findCodex(env.env);
   sounds.ensure(app);
   customFonts.ensure(app);
+  wallpapers.ensure(app);
   loadSlashCache();
   // The last usage report still counts while its 5-hour window is open.
   if (store.get('rateLimit')?.unifiedWindows?.five_hour?.resetsAt * 1000 > Date.now()) rateLimit = store.get('rateLimit');

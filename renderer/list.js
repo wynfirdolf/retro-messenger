@@ -96,6 +96,7 @@ function renderUsage() {
 
 function contactIcon(c) {
   if (c.waiting) return buddySvg('#e0412f', 'blink');
+  if (c.busy && c.asking) return buddySvg('#8a4bd8', 'blink'); // a question card is open
   if (c.busy) return buddySvg('#f0b000', 'pulse');
   if (c.asking) return buddySvg('#8a4bd8', c.unread ? 'blink' : '');
   if (c.unread) return buddySvg('#ff7a1a', 'blink');
@@ -108,7 +109,7 @@ function contactHtml(c) {
     return `<div class="${cls}" data-id="${c.id}">${contactIcon(c)}<input type="text" class="rename" value="${esc(c.name)}" maxlength="60"></div>`;
   }
   // After a reply: the "while you were away" line, or a note that Claude is waiting for an answer.
-  const sub = c.waiting ? t('list.waiting') : c.busy ? t('list.typing')
+  const sub = c.waiting ? t('list.waiting') : c.busy && c.asking ? t('list.asking') : c.busy ? t('list.typing')
     : c.summary && (c.unread || c.asking) ? `- 📝 ${c.summary}`
     : c.asking ? t('list.asking')
     : c.last ? `- ${c.last}` : c.provider === 'claude-chat' || c.provider === 'codex-chat' ? '' : `- ${c.cwd}`;

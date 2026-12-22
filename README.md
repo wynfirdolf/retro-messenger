@@ -76,7 +76,7 @@ When a reply arrives while the window is in the background:
 - a toast pops up in the corner,
 - the Dock icon bounces and shows a badge (on Windows, the taskbar button flashes and gets a red dot).
 
-Each contact shows what it's doing: 🟡 working, 🔴 waiting for your permission, 🟣 waiting for your answer (the reply ended with a question), 🟠 a new reply you haven't read.
+Each contact shows what it's doing: 🟡 working, 🔴 waiting for your permission, 🟣 waiting for your answer (a question card is open, or the reply ended with a question), 🟠 a new reply you haven't read.
 
 **When you come back:** if a reply finishes while you're away, a one-line summary appears in the chat and under the contact, e.g. `✅ Fixed ContactForm.tsx · ⛔ login test needs TEST_API_URL · 🙋 Add a default?`. A small model (Claude Haiku) writes it in a separate call, so the conversation itself isn't affected; turn it off in **Settings → Messages**.
 
@@ -150,6 +150,24 @@ When Claude wants to run a command, edit a file or start on a plan, a yellow car
 | Full access | nothing |
 
 <img src="docs/permission.png" alt="Permission card" width="70%">
+
+### 🙋 Question cards
+When Claude needs you to decide something, the choices appear as a card in the conversation. Click an option, pick several when the question allows it, or write your own answer. You can also skip it, and Claude carries on without one. The contact turns purple in your list until you answer. (Claude chats only.)
+
+<img src="docs/question.png" alt="Question card" width="70%">
+
+### ⭐ Copy, quote, send again, star
+Right-click any message to copy it, quote it in your next message, send your own message again, or star it. The **⭐ Starred** button at the top of a conversation lists its starred messages and takes you to them. Starred messages are kept when old ones are cleared from a long chat.
+
+### 🖼️ Conversation backgrounds
+Click **🖼️** under the conversation and pick a background: hills, sunset, night sky, dots, gingham, notebook, hearts, or a picture of your own. Each chat can have its own, or use one in every chat. Backgrounds are softened so the text stays readable, in light and dark mode.
+
+<img src="docs/background.png" alt="Choosing a conversation background" width="70%">
+
+### 🪟 Window colors
+Blue, silver or olive green, just like the old desktop themes. Choose one in **Settings → Appearance**; each also has a dark version.
+
+<img src="docs/skins.png" alt="Blue, silver and olive green windows" width="100%">
 
 ### 🎨 Your own font and color
 Just like the old days: click **A Font** under the conversation and pick a font, **B** / *I* / U / S, and a color. Your messages, and even the box you type in, show up in that style. Choose from classics like Tahoma and Georgia or 14 Google Fonts, from Comic Neue to Press Start 2P, or upload your own **.ttf / .otf / .woff / .woff2** file in **Settings → Fonts** and it shows up right there too. The bundled fonts ship with the app, so they work offline. On the dark theme, dark colors are lifted automatically so they stay readable.
@@ -232,6 +250,7 @@ Each chat runs a `claude -p --input-format stream-json --output-format stream-js
 | `src/codex-session.js` | Runs `codex exec --json` for ChatGPT chats and maps its events to the same shape |
 | `src/store.js` | Profile and chat history (`data.json` in the user data folder) |
 | `src/export.js` | Turns a conversation into Markdown or HTML |
+| `src/wallpapers.js` | Conversation backgrounds, including your own pictures |
 | `src/search.js` | Searches the messages of all chats |
 | `renderer/highlight.js` | Syntax colors for code blocks |
 | `src/history.js` | Reads Claude Code's saved conversations (`~/.claude/projects`) so they can be imported |

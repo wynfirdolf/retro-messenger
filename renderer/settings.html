@@ -35,6 +35,11 @@
   .radio { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
   .radio label { display: flex; align-items: flex-start; gap: 7px; color: var(--ink); }
   .radio small { display: block; color: var(--muted); margin-top: 1px; }
+  .skins { display: flex; gap: 10px; margin-top: 6px; }
+  .skins button { flex: 1; max-width: 120px; padding: 6px; border: 1px solid transparent; border-radius: 4px; background: none; cursor: default; text-align: center; color: var(--ink); }
+  .skins button:hover { background: var(--hover); border-color: var(--hover-border); }
+  .skins button.on { background: var(--sel); border-color: var(--sel-border); font-weight: bold; }
+  .skins i { display: block; height: 40px; margin-bottom: 5px; border: 1px solid #0004; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--a) 0 14px, var(--b) 14px); }
   .chk { display: flex; align-items: center; gap: 7px; color: var(--ink); margin-top: 6px; }
   .snd { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--soft-line); }
   .snd:last-child { border-bottom: 0; }
@@ -96,6 +101,10 @@
         <fieldset>
           <legend data-i18n="theme.label"></legend>
           <div class="radio" id="theme"></div>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="skin.label"></legend>
+          <div class="skins" id="skins"></div>
         </fieldset>
         <fieldset>
           <legend data-i18n="set.language"></legend>

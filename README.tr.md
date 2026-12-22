@@ -76,7 +76,7 @@ Pencere arka plandayken yanıt gelirse:
 - sağ altta bildirim kutusu açılır,
 - Dock simgesi zıplar ve rozet sayısı görünür (Windows'ta görev çubuğu düğmesi yanıp söner ve kırmızı bir nokta çıkar).
 
-Her kişi ne yaptığını gösterir: 🟡 çalışıyor, 🔴 izninizi bekliyor, 🟣 cevabınızı bekliyor (yanıt bir soruyla bitti), 🟠 okumadığınız yeni bir yanıt var.
+Her kişi ne yaptığını gösterir: 🟡 çalışıyor, 🔴 izninizi bekliyor, 🟣 cevabınızı bekliyor (soru kartı açık ya da yanıt bir soruyla bitti), 🟠 okumadığınız yeni bir yanıt var.
 
 **Döndüğünüzde:** Siz yokken biten bir yanıt için sohbette ve kişinin altında tek satırlık bir özet çıkar, ör. `✅ ContactForm.tsx düzeltildi · ⛔ login testi TEST_API_URL istiyor · 🙋 Varsayılan eklensin mi?`. Bu satırı küçük bir model (Claude Haiku) ayrı bir çağrıyla yazar, konuşmanın kendisi etkilenmez; **Ayarlar → İletiler**'dan kapatabilirsiniz.
 
@@ -150,6 +150,24 @@ Claude bir komut çalıştırmak, bir dosyayı düzenlemek ya da bir plana başl
 | Tam yetki | hiçbir şey |
 
 <img src="docs/tr/permission.png" alt="İzin kartı" width="70%">
+
+### 🙋 Soru kartları
+Claude'un sizin karar vermenize ihtiyacı olduğunda seçenekler sohbette bir kart olarak çıkar. Bir seçeneğe tıklayın, soru izin veriyorsa birkaçını seçin ya da kendi cevabınızı yazın. İsterseniz geçebilirsiniz; Claude cevapsız devam eder. Siz cevaplayana kadar kişi, listede mor görünür. (Yalnızca Claude sohbetlerinde.)
+
+<img src="docs/tr/question.png" alt="Soru kartı" width="70%">
+
+### ⭐ Kopyala, alıntıla, yeniden gönder, yıldızla
+Bir iletiye sağ tıklayıp kopyalayabilir, sonraki iletinizde alıntılayabilir, kendi iletinizi yeniden gönderebilir ya da yıldızlayabilirsiniz. Sohbetin üstündeki **⭐ Yıldızlılar** düğmesi yıldızlı iletileri listeler ve tıklayınca o iletiye götürür. Uzun sohbetlerde eski iletiler silinirken yıldızlılar korunur.
+
+### 🖼️ Sohbet arka planı
+Sohbetin altındaki **🖼️** düğmesine tıklayıp bir arka plan seçin: tepeler, gün batımı, gece, benekli, pötikare, defter, kalpler ya da kendi resminiz. Her sohbetin arka planı ayrı olabilir, isterseniz birini bütün sohbetlerde kullanın. Yazılar okunaklı kalsın diye arka planlar açık ve karanlık modda yumuşatılır.
+
+<img src="docs/tr/background.png" alt="Sohbet arka planı seçme" width="70%">
+
+### 🪟 Pencere rengi
+Eski masaüstü temalarındaki gibi mavi, gümüş ya da zeytin yeşili. **Ayarlar → Görünüm**'den seçin; her birinin karanlık hâli de var.
+
+<img src="docs/tr/skins.png" alt="Mavi, gümüş ve zeytin yeşili pencereler" width="100%">
 
 ### 🎨 Kendi yazı tipin ve rengin
 Tıpkı eskisi gibi: sohbetin altındaki **A Yazı tipi** düğmesine tıklayın; bir yazı tipi, **K** / *İ* / altı çizili / üstü çizili ve bir renk seçin. İletileriniz, hatta yazdığınız kutu bile o stilde görünür. Tahoma ve Georgia gibi klasiklerden ya da Comic Neue'dan Press Start 2P'ye 14 Google Fonts yazı tipinden seçebilirsiniz; ya da **Ayarlar → Yazı Tipleri**'nden kendi **.ttf / .otf / .woff / .woff2** dosyanızı yükleyin, aynı panelde görünsün. Yazı tipleri uygulamayla birlikte gelir, internet olmadan da çalışır. Koyu temada koyu renkler okunabilsin diye otomatik olarak açılır.
@@ -232,6 +250,7 @@ Her sohbet için arka planda `claude -p --input-format stream-json --output-form
 | `src/claude-session.js` | `claude` sürecini yönetir ve akan olayları sadeleştirir |
 | `src/store.js` | Profil ve sohbet geçmişi (kullanıcı veri klasöründe `data.json`) |
 | `src/export.js` | Bir konuşmayı Markdown ya da HTML'e çevirir |
+| `src/wallpapers.js` | Sohbet arka planları ve kendi resimleriniz |
 | `src/search.js` | Bütün sohbetlerin iletilerinde arar |
 | `renderer/highlight.js` | Kod bloklarını renklendirir |
 | `src/history.js` | Claude Code'un kaydettiği konuşmaları (`~/.claude/projects`) içe aktarmak için okur |

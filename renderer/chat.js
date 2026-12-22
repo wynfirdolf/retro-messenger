@@ -37,7 +37,8 @@ function renderMessage(m) {
     const st = m.from === 'me' ? m.style : null;
     el.className = `msg ${m.from}`;
     el.dataset.ts = m.ts;
-    el.innerHTML = `<div class="who">${esc(t('says', { name }))} <span class="t">(${timeStr(m.ts)})</span>${m.scheduled ? ` <span class="sch" title="${esc(t('sched.sent'))}">⏰</span>` : ''}</div>`
+    el.message = m;
+    el.innerHTML = `<div class="who">${esc(t('says', { name }))} <span class="t">(${timeStr(m.ts)})</span>${m.scheduled ? ` <span class="sch" title="${esc(t('sched.sent'))}">⏰</span>` : ''}${m.starred ? ' <span class="star">⭐</span>' : ''}</div>`
       + (m.text ? `<div class="text${hasColor(st) ? ' mc' : ''}" style="${msgStyle(st)}">${fmt(m.text)}</div>` : '')
       + filesHtml(m.files);
   } else {
@@ -83,7 +84,10 @@ function renderChrome() {
 
 function renderStatus() {
   const s = $('#status');
-  if (permissions.size) {
+  const questions = [...permissions.values()].filter((c) => c.classList.contains('question')).length;
+  if (questions && questions === permissions.size) {
+    s.innerHTML = `<span class="asking blink">${esc(t('chat.asking', { name: chat.name }))}</span>`;
+  } else if (permissions.size) {
     s.innerHTML = `<span class="waiting blink">${esc(t('ask.waiting', { name: chat.name }))}</span>`;
   } else if (busy) {
     s.innerHTML = `<span class="typing pulse">${esc(t('chat.typing', { name: chat.name }))}</span>`;
@@ -342,6 +346,120 @@ function openSchedPop(anchor) {
 }
 $('#btn-later').onclick = (e) => { e.stopPropagation(); openSchedPop(e.currentTarget); };
 
+// ---------- Message menu: copy, quote, send again, star ----------
+
+let menuFor = null; // { el, m, selection } of the message that was right-clicked
+
+history.addEventListener('contextmenu', (e) => {
+  const el = e.target.closest('.msg');
+  if (!el?.message) return;
+  e.preventDefault();
+  const sel = getSelection();
+  const selection = !sel.isCollapsed && el.contains(sel.anchorNode) && el.contains(sel.focusNode) ? sel.toString().trim() : '';
+  menuFor = { el, m: el.message, selection };
+  rm.messageMenu(id, { own: el.message.from === 'me', starred: !!el.message.starred, selection: !!selection });
+});
+
+function quote(text) {
+  const clean = text.replace(/^```.*$/gm, '').replace(/```/g, '').replace(/\n{2,}/g, '\n').trim();
+  const cut = clean.length > 600 ? clean.slice(0, 600).trimEnd() + '…' : clean;
+  const block = cut.split('\n').map((l) => `> ${l}`).join('\n') + '\n\n';
+  input.value = block + input.value;
+  input.focus();
+  input.selectionStart = input.selectionEnd = input.value.length;
+  input.scrollTop = input.scrollHeight;
+}
+
+rm.on('msg-action', async (action) => {
+  if (!menuFor) return;
+  const { el, m, selection } = menuFor;
+  if (action === 'copy') rm.copyText(m.text || (m.files || []).map((f) => f.path).join('\n'));
+  else if (action === 'copySelection') rm.copyText(selection);
+  else if (action === 'quote') quote(selection || m.text || (m.files || []).map((f) => f.name).join(', '));
+  else if (action === 'resend' && !busy) rm.send(id, m.text || '', profile.font || null, (m.files || []).map((f) => f.path));
+  else if (action === 'star') {
+    const on = !m.starred;
+    if (!(await rm.starMessage(id, { ts: m.ts, from: m.from, text: m.text }, on))) return;
+    m.starred = on;
+    el.querySelector('.star')?.remove();
+    if (on) el.querySelector('.who').insertAdjacentHTML('beforeend', ' <span class="star">⭐</span>');
+    renderStars();
+  }
+});
+
+const starred = () => chat.messages.filter((m) => m.starred);
+function renderStars() {
+  $('#btn-stars').style.display = starred().length ? '' : 'none';
+}
+$('#btn-stars').onclick = (e) => {
+  const open = $('.starpop');
+  closePopovers();
+  if (open) return;
+  const list = starred().reverse();
+  const pop = popover('starpop', e.currentTarget);
+  pop.innerHTML = `<h4>⭐ ${esc(t('star.title'))}</h4>` + list.map((m, i) => `<button class="it" data-i="${i}"><small>${esc(m.from === 'me' ? profile.name : chat.name)} · ${esc(I18N.whenText(t, m.ts))}</small><span>${esc((m.text || (m.files || []).map((f) => f.name).join(', ')).replace(/[`*]/g, '').slice(0, 200))}</span></button>`).join('');
+  pop.onclick = (ev) => {
+    const b = ev.target.closest('.it');
+    if (!b) return;
+    pop.remove();
+    jumpTo(list[b.dataset.i]);
+  };
+};
+
+// An empty popover under (or over) a button that closes on a click elsewhere or Escape. Fill it right after.
+function popover(cls, anchor) {
+  const pop = document.createElement('div');
+  pop.className = `popover ${cls}`;
+  document.body.appendChild(pop);
+  requestAnimationFrame(() => {
+    const r = anchor.getBoundingClientRect();
+    const pr = pop.getBoundingClientRect();
+    pop.style.top = `${r.bottom + 4 + pr.height < innerHeight ? r.bottom + 4 : Math.max(6, r.top - pr.height - 4)}px`;
+    pop.style.left = `${Math.max(6, Math.min(r.left, innerWidth - pr.width - 6))}px`;
+  });
+  const close = (e) => {
+    if (e.type === 'keydown' ? e.key !== 'Escape' : pop.contains(e.target) || anchor.contains(e.target)) return;
+    pop.remove();
+    document.removeEventListener('mousedown', close);
+    document.removeEventListener('keydown', close);
+  };
+  document.addEventListener('mousedown', close);
+  document.addEventListener('keydown', close);
+  return pop;
+}
+
+// ---------- Conversation background ----------
+
+const WALLPAPERS = ['none', 'hills', 'sunset', 'night', 'dots', 'gingham', 'notebook', 'hearts'];
+let wallpaper = { id: 'none' };
+
+function applyWallpaper(wp) {
+  wallpaper = wp || { id: 'none' };
+  history.dataset.wp = wallpaper.id;
+  if (wallpaper.path) history.style.setProperty('--wp', `url("${fileUrl(wallpaper.path)}")`);
+  else history.style.removeProperty('--wp');
+  $$('.wppop .sws button').forEach((b) => b.classList.toggle('on', b.dataset.id === wallpaper.id));
+}
+rm.on('wallpaper', applyWallpaper);
+
+$('#btn-wp').onclick = (e) => {
+  const open = $('.wppop');
+  closePopovers();
+  if (open) return;
+  const pop = popover('wppop', e.currentTarget);
+  pop.innerHTML = `<h4>${esc(t('wp.title'))}</h4>
+    <div class="sws">${WALLPAPERS.map((w) => `<button data-id="${w}"><i data-wp="${w}"></i>${esc(t(`wp.${w}`))}</button>`).join('')}</div>
+    <div class="foot"><button class="xp-btn" data-pick="1">${esc(t('wp.pick'))}</button><button class="xp-btn" data-all="1">${esc(t('wp.all'))}</button></div>`;
+  applyWallpaper(wallpaper);
+  pop.onclick = (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.pick) rm.pickWallpaper(id);
+    else if (b.dataset.all) { rm.wallpaperForAll(id); pop.remove(); }
+    else rm.setWallpaper(id, b.dataset.id);
+  };
+};
+
 // ---------- Jump to a message (from the search in the contact list) ----------
 
 let foundTimer = null;
@@ -517,8 +635,59 @@ function ruleText(suggestions) {
   return out.join('\n');
 }
 
+// Claude's own questions (AskUserQuestion): options to click, plus a box for another answer.
+// One question with one choice is answered by the click itself; otherwise "Send answer" sends everything.
+function questionCard(req) {
+  const questions = (req.input?.questions || []).filter((q) => q && q.question);
+  const quick = questions.length === 1 && !questions[0].multiSelect;
+  const card = document.createElement('div');
+  card.className = 'perm question';
+  card.innerHTML = `<div class="head">🙋 ${esc(t('q.title', { name: chat.name }))}</div>
+    ${questions.map((q, i) => `<div class="q" data-q="${i}">
+      <div class="what">${q.header ? `<span class="hdr">${esc(q.header)}</span>` : ''}${esc(q.question)}${quick ? '' : ` <span class="how">(${esc(t(q.multiSelect ? 'q.pickMany' : 'q.pickOne'))})</span>`}</div>
+      ${(q.options || []).map((o, k) => `<button class="opt${q.multiSelect ? ' many' : ''}" data-o="${k}"><span class="mk"></span><span><b>${esc(o.label)}</b>${o.description ? `<small>${esc(o.description)}</small>` : ''}</span></button>`).join('')}
+      <input type="text" maxlength="2000" placeholder="${esc(t('q.other'))}"></div>`).join('')}
+    <div class="btns"><button class="xp-btn allow" data-send="1" disabled>${esc(t('q.send'))}</button><button class="xp-btn" data-skip="1">${esc(t('q.skip'))}</button></div>`;
+  const boxes = [...card.querySelectorAll('.q')];
+  const answerOf = (box, q) => {
+    const typed = box.querySelector('input').value.trim();
+    const picked = [...box.querySelectorAll('.opt.on')].map((b) => q.options[b.dataset.o].label);
+    return (q.multiSelect ? [...picked, typed] : [typed || picked[0]]).filter(Boolean).join(', ');
+  };
+  const update = () => { card.querySelector('[data-send]').disabled = !boxes.every((b, i) => answerOf(b, questions[i])); };
+  const finish = (answers) => {
+    card.querySelectorAll('button, input').forEach((x) => (x.disabled = true));
+    rm.answerQuestions(id, req.id, answers);
+  };
+  const sendAll = () => {
+    update();
+    if (!card.querySelector('[data-send]').disabled) finish(Object.fromEntries(questions.map((q, i) => [q.question, answerOf(boxes[i], q)])));
+  };
+  card.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.skip) return finish(null);
+    if (b.dataset.send) return sendAll();
+    const box = b.closest('.q');
+    if (questions[box.dataset.q].multiSelect) b.classList.toggle('on');
+    else {
+      box.querySelectorAll('.opt').forEach((x) => x.classList.toggle('on', x === b));
+      box.querySelector('input').value = '';
+    }
+    if (quick) sendAll(); else update();
+  });
+  card.addEventListener('input', (e) => {
+    const box = e.target.closest('.q');
+    if (!questions[box.dataset.q].multiSelect && e.target.value.trim()) box.querySelectorAll('.opt').forEach((x) => x.classList.remove('on'));
+    update();
+  });
+  card.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.isComposing) sendAll(); });
+  return card;
+}
+
 function addPermission(req) {
   if (permissions.has(req.id)) return;
+  if (req.tool === 'AskUserQuestion') return showCard(req, questionCard(req), 'input'); // the caret in the text box, so a stray Enter never picks an option
   const isPlan = req.tool === 'ExitPlanMode';
   const card = document.createElement('div');
   card.className = 'perm';
@@ -538,11 +707,17 @@ function addPermission(req) {
     card.querySelectorAll('button').forEach((x) => (x.disabled = true));
     rm.answerPermission(id, req.id, b.dataset.d);
   });
+  showCard(req, card, '.allow');
+}
+
+function showCard(req, card, focus) {
   permissions.set(req.id, card);
   if (live) history.insertBefore(card, live.nextSibling); else history.appendChild(card);
   scrollDown(true);
   renderStatus();
-  card.querySelector('.allow').focus();
+  // Never take the keyboard away while the user is typing a message.
+  if (!input.value) card.querySelector(focus)?.focus({ preventScroll: true });
+  if (card.offsetHeight > history.clientHeight) history.scrollTop += card.getBoundingClientRect().top - history.getBoundingClientRect().top - 6; // read it from the top
 }
 
 function removePermission(requestId) {
@@ -827,6 +1002,7 @@ rm.on('asking', (on) => { asking = !!on; renderStatus(); });
 
 rm.on('chat-updated', (c) => {
   chat = c;
+  renderStars();
   renderChrome();
   const cards = [...permissions.values()];
   renderAll();
@@ -871,6 +1047,8 @@ rm.on('shake', () => {
   applyLinkMode();
   renderStats();
   renderScheduled();
+  renderStars();
+  applyWallpaper(res.wallpaper);
   const jump = new URLSearchParams(location.search).get('jump');
   if (jump) jumpTo(JSON.parse(jump));
   input.focus();

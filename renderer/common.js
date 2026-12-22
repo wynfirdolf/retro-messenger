@@ -4,6 +4,9 @@
 const t = I18N.makeT(rm.lang);
 const LOCALE = t('locale');
 
+document.documentElement.dataset.skin = rm.skin;
+rm.on('skin', (s) => { document.documentElement.dataset.skin = s; });
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -179,6 +182,7 @@ function fmt(text) {
         .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
         .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<i>$2</i>')
         .replace(/^#{1,6} (.+)$/gm, '<b>$1</b>')
+        .replace(/(?:^&gt;.*(?:\n|$))+\n?/gm, (q) => `<blockquote class="q">${q.replace(/\n+$/, '').replace(/^&gt; ?/gm, '')}</blockquote>`)
         .replace(/(?:^\|.*\|[ \t]*(?:\n|$))+/gm, mdTable)
         .replace(/\n/g, '<br>')
         .replace(/\u0001(\d+)\u0001/g, (m, n) => kept[n]);
@@ -231,7 +235,7 @@ function openGrid(anchor, items, title, onPick, cols = 8) {
   if (top + pr.height > innerHeight - 6) top = Math.max(6, r.top - pr.height - 4);
   pop.style.top = `${top}px`;
   pop.style.left = `${Math.max(6, Math.min(r.left, innerWidth - pr.width - 6))}px`;
-  setTimeout(() => document.addEventListener('click', closePopovers, { once: true }));
+  setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true })); // only this grid: the click may have just opened another menu
 }
 
 // data-i18n="anahtar" → metin, data-i18n-title → title, data-i18n-ph → placeholder

@@ -33,6 +33,34 @@
     background: var(--surface); border: 1px solid var(--line); border-radius: 3px;
     font: 13px/1.45 var(--chat-font); user-select: text; -webkit-user-select: text;
   }
+  /* Backgrounds: a pattern (or the user's picture) under a veil of the page color, so text stays readable. */
+  :is(#history, i)[data-wp] {  background: linear-gradient(color-mix(in srgb, var(--surface) var(--veil), transparent) 0 0), var(--wp), var(--surface); background-size: auto, var(--wp-size); background-position: var(--wp-pos); }
+  :is(#history, i)[data-wp="none"] { background: var(--surface); }
+  [data-wp] { --veil: 70%; --wp-size: cover; --wp-pos: 0 0; }
+  [data-wp="hills"] { --wp: radial-gradient(ellipse 75% 34% at 28% 104%, #5fb43f 99%, transparent), radial-gradient(ellipse 80% 30% at 85% 104%, #7ccb5c 99%, transparent), linear-gradient(180deg, #3d8ee8, #d2eaff 85%); --veil: 62%; --wp-size: auto; }
+  [data-wp="sunset"] { --wp: linear-gradient(180deg, #7b6fe0, #ff7fa5 55%, #ffb464); --veil: 68%; }
+  [data-wp="night"] { --wp: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 65%, #fff, transparent), radial-gradient(1px 1px at 40% 80%, #fff, transparent), radial-gradient(1px 1px at 55% 45%, #fff, transparent), linear-gradient(#24407e, #24407e); --wp-size: 130px 130px, 130px 130px, 130px 130px, 130px 130px, 130px 130px, auto; --veil: 66%; }
+  [data-wp="dots"] { --wp: radial-gradient(circle, #3f86e8 2.5px, transparent 3px); --wp-size: 20px 20px; --veil: 72%; }
+  [data-wp="gingham"] { --wp: repeating-linear-gradient(90deg, #ff6f9c80 0 12px, transparent 12px 24px), repeating-linear-gradient(0deg, #ff6f9c80 0 12px, transparent 12px 24px); --wp-size: auto; --veil: 66%; }
+  [data-wp="notebook"] { --wp: linear-gradient(90deg, transparent 27px, #ff5c5c 27px 28px, transparent 28px), repeating-linear-gradient(0deg, #4a90e2 0 1px, transparent 1px 22px); --wp-size: auto; --veil: 50%; }
+  [data-wp="hearts"] { --wp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cpath id='h' d='M12 19C4 13 5 6 9 6c2 0 3 2 3 3 0-1 1-3 3-3 4 0 5 7-3 13z' fill='%23f0487f'/%3E%3Cpath transform='translate(23 23)' d='M12 19C4 13 5 6 9 6c2 0 3 2 3 3 0-1 1-3 3-3 4 0 5 7-3 13z' fill='%23f0487f'/%3E%3C/svg%3E"); --wp-size: 46px 46px; --veil: 74%; }
+  [data-wp="image"] { --veil: 60%; --wp-pos: center; }
+  /* Grey text needs a bit more contrast on a pattern. */
+  #history[data-wp]:not([data-wp="none"]) { --muted: color-mix(in srgb, var(--ink) 72%, var(--surface)); --faint: color-mix(in srgb, var(--ink) 62%, var(--surface)); --tool-ink: var(--muted); }
+  .wppop { width: 292px; }
+  .wppop .sws { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .wppop .sws button { padding: 3px; border: 1px solid transparent; border-radius: 4px; background: none; cursor: default; color: var(--ink); font-size: 10px; }
+  .wppop .sws button:hover { background: var(--hover); border-color: var(--hover-border); }
+  .wppop .sws button.on { background: var(--sel); border-color: var(--sel-border); }
+  .wppop .sws i { display: block; height: 44px; margin-bottom: 3px; border: 1px solid var(--line); }
+  .wppop .sws [data-wp]:not([data-wp="none"]) { --veil: 30%; }
+  .wppop .foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; }
+  .wppop .foot .xp-btn { min-width: 0; padding: 4px 9px; }
+  .starpop { width: 340px; max-height: 300px; overflow-y: auto; }
+  .starpop .it { display: block; width: 100%; padding: 5px 6px; border: 1px solid transparent; background: none; text-align: left; cursor: default; color: var(--ink); }
+  .starpop .it:hover { background: var(--hover); border-color: var(--hover-border); }
+  .starpop .it small { color: var(--muted); }
+  .starpop .it span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .msg { margin: 0 0 9px; }
   .msg .who { color: var(--muted); font-size: 12px; }
   .msg .who .t { color: var(--faint); font-size: 11px; }
@@ -104,6 +132,18 @@
   .perm .desc { font-style: italic; margin-bottom: 4px; }
   .perm pre.code { max-height: 180px; overflow: auto; user-select: text; -webkit-user-select: text; }
   .perm .plan { max-height: 220px; overflow: auto; padding: 6px 8px; background: var(--surface); border: 1px solid var(--code-border); color: var(--ink); user-select: text; -webkit-user-select: text; }
+  .perm .q + .q { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--tip-border); }
+  .perm .q .hdr { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--tip-border); border-radius: 8px; font-size: 10px; font-weight: normal; }
+  .perm .q .how { font-weight: normal; font-size: 11px; color: var(--tip-ink); }
+  .perm .opt { display: flex; align-items: flex-start; gap: 7px; width: 100%; margin-top: 4px; padding: 5px 8px; border: 1px solid var(--tip-border); border-radius: 4px; background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: default; }
+  .perm .opt:hover:not(:disabled), .perm .opt:focus-visible { border-color: var(--sel-border); background: var(--hover); outline: none; }
+  .perm .opt.on { border-color: var(--sel-border); background: var(--sel); }
+  .perm .opt .mk { flex: none; width: 13px; height: 13px; margin-top: 2px; border: 1px solid var(--line); border-radius: 50%; background: var(--field); }
+  .perm .opt.many .mk { border-radius: 2px; }
+  .perm .opt.on .mk { background: var(--heading); box-shadow: inset 0 0 0 2px var(--field); }
+  .perm .opt b, .perm .opt small { display: block; }
+  .perm .opt small { color: var(--muted); font-size: 11px; }
+  .perm .q input { width: 100%; margin-top: 5px; padding: 5px 8px; user-select: text; -webkit-user-select: text; }
   .perm .btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   .perm .btns .allow { font-weight: bold; }
   .statusbar .waiting { color: var(--error); font-weight: bold; }
@@ -185,6 +225,7 @@
     <button class="tool-btn" id="btn-folder" data-i18n-title="chat.folderTitle"><span class="ico">📁</span><span data-i18n="chat.folder"></span></button>
     <button class="tool-btn" id="btn-export" data-i18n-title="export.title"><span class="ico">💾</span><span data-i18n="export.button"></span></button>
     <button class="tool-btn" id="btn-new" data-i18n-title="chat.newSessionTitle"><span class="ico">✨</span><span data-i18n="chat.newSession"></span></button>
+    <button class="tool-btn" id="btn-stars" data-i18n-title="star.title" style="display:none"><span class="ico">⭐</span><span data-i18n="star.button"></span></button>
     <span class="sep"></span>
     <label data-i18n-title="chat.modelTitle"><span data-i18n="chat.model"></span>
       <select id="family"></select>
@@ -206,6 +247,7 @@
       <div class="compose-tools">
         <button class="tool-btn" id="btn-font" data-i18n-title="chat.fontTitle"><span class="ico" style="font:bold 15px Georgia,serif">A</span><span data-i18n="chat.font"></span></button>
         <button class="tool-btn" id="btn-emo" data-i18n-title="chat.emoTitle"><span class="ico">😊</span></button>
+        <button class="tool-btn" id="btn-wp" data-i18n-title="wp.title"><span class="ico">🖼️</span></button>
         <button class="tool-btn" id="btn-file" data-i18n-title="file.sendTitle"><span class="ico">📎</span><span data-i18n="file.send"></span></button>
         <button class="tool-btn" id="btn-nudge" data-i18n-title="chat.nudgeTitle">
           <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M1 8h3l2-6 3 12 3-10 2 4h3" fill="none" stroke="#d04020" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-i18n="chat.nudge"></span>

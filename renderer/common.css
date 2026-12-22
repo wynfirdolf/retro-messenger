@@ -10,6 +10,9 @@
   --title-3: #0846b8;
   --title-hi: #4a96ff;
   --frame: #0831a0;
+  --title-ink: #ffffff;
+  --title-shadow: #0a246a;
+  --tb-btn: linear-gradient(180deg, #5f9cff, #2463e0);
 
   --surface: #ffffff;
   --field: #ffffff;
@@ -135,6 +138,64 @@
   }
 }
 
+/* Window colors, after Windows XP's own: silver and olive green. Blue is the default above. */
+:root[data-skin="silver"] {
+  --title-1: #b9bbcc; --title-2: #e2e3ec; --title-3: #9295ab; --title-hi: #f6f6fa; --frame: #85879e;
+  --title-ink: #14161f; --title-shadow: #ffffffb0; --tb-btn: linear-gradient(180deg, #b9bbcc, #7d8098);
+  --heading: #3d405c; --label: #5c5f76; --line: #a2a4b8; --soft-line: #cfd0dc; --claude-ink: #262a55;
+  --win-bg: linear-gradient(180deg, #f0f0f5, #d9dae4); --list-bg: linear-gradient(180deg, #e6e7ef 0, #ffffff 150px);
+  --bar-bg: linear-gradient(180deg, #fbfbfd, #e4e5ed);
+  --hover: #f3f3f8; --hover-border: #d4d5e2; --sel: #dcdeec; --sel-border: #a9accb;
+  --tool-hover: linear-gradient(180deg, #ffffff, #e8e9f2); --tool-hover-border: #b3b5cb;
+  --dp-bg: linear-gradient(180deg, #ffffff, #d4d5e0); --dp-border: #9a9cb3;
+  --scroll-thumb: linear-gradient(90deg, #dcdde8, #c6c8d8); --scroll-border: #a5a7bd;
+  --toast-bg: linear-gradient(180deg, #ffffff, #e6e7ef); --toast-strong: #2c2f4a;
+  --btn-border: #5c5f76;
+}
+:root[data-skin="olive"] {
+  --title-1: #7f9349; --title-2: #9db066; --title-3: #64773a; --title-hi: #b9ca86; --frame: #5f6f35;
+  --title-shadow: #3d4a1c; --tb-btn: linear-gradient(180deg, #a9bb73, #6c7f3b);
+  --heading: #4d5c22; --label: #626e3c; --line: #a3b078; --soft-line: #d3dbb8; --claude-ink: #2f3d10;
+  --win-bg: linear-gradient(180deg, #f3f6e6, #dfe6c8); --list-bg: linear-gradient(180deg, #e8eed4 0, #ffffff 150px);
+  --bar-bg: linear-gradient(180deg, #fbfcf4, #e7edd3);
+  --hover: #f4f7e8; --hover-border: #d5dfb5; --sel: #dfe8c2; --sel-border: #aebf7d;
+  --tool-hover: linear-gradient(180deg, #ffffff, #ebf1d9); --tool-hover-border: #b6c48a;
+  --dp-bg: linear-gradient(180deg, #ffffff, #d8e0bd); --dp-border: #98a76a;
+  --scroll-thumb: linear-gradient(90deg, #dbe4bd, #c6d2a0); --scroll-border: #a4b374;
+  --toast-bg: linear-gradient(180deg, #ffffff, #e9efd6); --toast-strong: #3b4818;
+  --btn-border: #4d5c22; --code-bg: #fafbf5; --code-inline: #f3f6e8; --code-border: #dbe1c6;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="silver"] {
+    --title-1: #4a4d5e; --title-2: #676b80; --title-3: #363947; --title-hi: #7f8399; --frame: #15161d;
+    --title-ink: #ffffff; --title-shadow: #1b1d27; --tb-btn: linear-gradient(180deg, #82869c, #4c5063);
+    --surface: #20222b; --field: #171920; --heading: #c8cbe0; --label: #a2a5ba; --line: #4a4d60; --soft-line: #353846; --claude-ink: #c3c9f0;
+    --win-bg: linear-gradient(180deg, #2b2e3a, #1a1c24); --list-bg: linear-gradient(180deg, #2f323f 0, #20222b 150px);
+    --bar-bg: linear-gradient(180deg, #343746, #292c38);
+    --hover: #2d303d; --hover-border: #43475a; --sel: #454a63; --sel-border: #6a7094;
+    --tool-hover: linear-gradient(180deg, #3f4355, #323544); --tool-hover-border: #5b6079;
+    --dp-bg: linear-gradient(180deg, #505469, #2b2e3b); --dp-border: #63677d;
+    --scroll-thumb: linear-gradient(90deg, #484c60, #3b3f51); --scroll-border: #5a5e75;
+    --toast-bg: linear-gradient(180deg, #2d303d, #1e2029); --toast-strong: #d8dbee;
+    --muted: #9799aa; --faint: #787a8c; --code-bg: #17181f; --code-inline: #2d303d; --code-border: #3a3d4c;
+    --btn-bg: linear-gradient(180deg, #565a6e 0%, #434759 60%, #353846 100%); --btn-bg-active: linear-gradient(180deg, #353846, #434759); --btn-border: #101117; --btn-shadow: #24262f;
+  }
+  :root[data-skin="olive"] {
+    --title-1: #56662c; --title-2: #71843c; --title-3: #3f4b1f; --title-hi: #869a4c; --frame: #171c0a;
+    --title-shadow: #252e0e; --tb-btn: linear-gradient(180deg, #8b9f50, #55662b);
+    --surface: #21251a; --field: #181b12; --heading: #c9d99a; --label: #a4ae85; --line: #4b5535; --soft-line: #353c27; --claude-ink: #cfe0a0;
+    --win-bg: linear-gradient(180deg, #2e3420, #1b1f13); --list-bg: linear-gradient(180deg, #333a22 0, #21251a 150px);
+    --bar-bg: linear-gradient(180deg, #363d27, #2b301f);
+    --hover: #2f3522; --hover-border: #465030; --sel: #4d5a2c; --sel-border: #74873f;
+    --tool-hover: linear-gradient(180deg, #424b2d, #343b24); --tool-hover-border: #5f6c3c;
+    --dp-bg: linear-gradient(180deg, #56613a, #2d331f); --dp-border: #6b7848;
+    --scroll-thumb: linear-gradient(90deg, #4d5834, #3f482a); --scroll-border: #616e3f;
+    --toast-bg: linear-gradient(180deg, #333a23, #1f2317); --toast-strong: #dbe9b0;
+    --muted: #9aa084; --faint: #7b816a; --tool-ink: #a5ad88; --code-bg: #171a10; --code-inline: #2f3522; --code-border: #3f4830;
+    --btn-bg: linear-gradient(180deg, #596440 0%, #465032 60%, #373f27 100%); --btn-bg-active: linear-gradient(180deg, #373f27, #465032); --btn-border: #10130a; --btn-shadow: #262c1a;
+  }
+}
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -160,10 +221,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   align-items: center;
   gap: 6px;
   padding: 0 4px 0 8px;
-  color: #fff;
+  color: var(--title-ink);
   font-weight: bold;
   font-size: 12px;
-  text-shadow: 1px 1px 0 #0a246a;
+  text-shadow: 1px 1px 0 var(--title-shadow);
   background: linear-gradient(180deg, var(--title-hi) 0%, var(--title-1) 12%, var(--title-2) 50%, var(--title-1) 88%, var(--title-3) 100%);
   -webkit-app-region: drag;
 }
@@ -178,8 +239,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 3px;
   color: #fff;
   font: bold 12px/1 Tahoma, sans-serif;
-  background: linear-gradient(180deg, #5f9cff, #2463e0);
-  box-shadow: inset 0 0 2px #0a246a;
+  background: var(--tb-btn);
+  box-shadow: inset 0 0 2px #0006;
   cursor: default;
 }
 .titlebar .tb-btns button:hover { filter: brightness(1.15); }
@@ -275,6 +336,8 @@ body.links-mod.mod-down .msg .text a.link { cursor: pointer; }
 table.md { border-collapse: collapse; margin: 4px 0; font-size: 0.95em; }
 table.md th, table.md td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; vertical-align: top; }
 table.md th { background: var(--bar-bg); }
+
+blockquote.q { margin: 2px 0 4px; padding: 1px 8px; border-left: 3px solid var(--line); color: var(--muted); }
 
 /* ---------- Code blocks ---------- */
 .codebox { margin: 4px 0; border: 1px solid var(--code-border); border-left: 3px solid #6a9be6; background: var(--code-bg); }
