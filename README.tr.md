@@ -128,6 +128,15 @@ Bekleyen iletiler yazı kutusunun üstünde listelenir; oradan hemen gönderebil
 
 <img src="docs/tr/later.png" alt="İletiyi sonra gönderme" width="70%">
 
+### 🖥️ Menü çubuğu simgesi
+Mac'te menü çubuğunda, Windows'ta saatin yanında duran simge pencere açmadan durumu gösterir: 🔴 izninizi bekliyor, 🟣 cevabınızı bekliyor, 🟡 çalışıyor, 🟠 yeni yanıt var, 🟢 boşta. Mac'te yanında sayı da görünür; 5 saatlik limitin %80'i dolunca yüzdesi eklenir.
+
+Tıklayınca limitleriniz, hangi sohbetin ne yaptığı ve zamanlanmış iletiler açılır; bir sohbete tıklayıp ona geçebilirsiniz. Sağ tıklayınca durumunuzu değiştirebilir, Ayarlar'ı açabilir ya da çıkabilirsiniz.
+
+**Windows'ta** pencereleri kapatmak artık uygulamadan çıkarmaz: uygulama saatin yanında kalır, zamanlanmış iletiler ve bildirimler kaçmaz. Çıkmak için simgeye sağ tıklayın. İkisini de **Ayarlar → Görünüm**'den değiştirebilirsiniz.
+
+<img src="docs/tr/tray.png" alt="Menü çubuğu simgesi ve açılan penceresi" width="60%">
+
 ### 🔎 Arama ve gruplar
 - **Arama:** Kişi listesinin üstündeki kutu bütün sohbetlerin iletilerinin içinde de arar. Bir sonuca tıklayınca sohbet o iletide açılır ve aranan sözcükler işaretlenir. Her sohbetin son 500 iletisi aranabilir.
 - **Gruplar:** Bir sohbete sağ tıklayıp **Gruba taşı → Yeni grup…**'u seçin ya da sohbeti bir grubun üstüne sürükleyin. Grubu yeniden adlandırmak, taşımak veya silmek için adına sağ tıklayın; grup silinince içindeki sohbetler kalır.
@@ -206,7 +215,7 @@ Her ses (uygulama açılırken, kapanırken, oturum açma, oturum kapatma, yeni 
 1. [Releases](../../releases/latest) sayfasından `Retro-Messenger-Setup-X.Y.Z-x64.exe` dosyasını indirin.
 2. Çalıştırın. Yalnızca sizin kullanıcınız için kurulur (yönetici izni gerekmez) ve uygulamayı açar.
 3. Kurulum dosyası imzalı olmadığı için Windows SmartScreen "Windows kişisel bilgisayarınızı korudu" diyebilir. **Ek bilgi → Yine de çalıştır**'a tıklayın.
-4. **Güncellemeler otomatiktir.** Uygulama GitHub'da yeni sürüm olup olmadığına bakar ve arka planda indirir. Windows'ta uygulamayı kapattığınızda kurulur (ya da **Ayarlar → Hakkında → Yeniden başlat ve kur** ile hemen); macOS'ta, uygulama Apple Developer kimliğiyle imzalı olmadığı için **Yeniden başlat ve kur**'a tıklayınca yeni sürüm yerine kopyalanır ve yeniden açılır. Denetlemeyi aynı yerden kapatabilirsiniz.
+4. **Güncellemeler otomatiktir.** Uygulama GitHub'da yeni sürüm olup olmadığına bakar ve arka planda indirir. Windows'ta saatin yanındaki simgeden çıktığınızda kurulur (ya da **Ayarlar → Hakkında → Yeniden başlat ve kur** ile hemen); macOS'ta, uygulama Apple Developer kimliğiyle imzalı olmadığı için **Yeniden başlat ve kur**'a tıklayınca yeni sürüm yerine kopyalanır ve yeniden açılır. Denetlemeyi aynı yerden kapatabilirsiniz.
 
 **Gereksinim:** aşağıdakilerden en az biri kurulu ve giriş yapılmış olmalı:
 - [Claude Code](https://code.claude.com): terminalde bir kez `claude` çalıştırın.
@@ -250,6 +259,7 @@ Her sohbet için arka planda `claude -p --input-format stream-json --output-form
 | `src/claude-session.js` | `claude` sürecini yönetir ve akan olayları sadeleştirir |
 | `src/store.js` | Profil ve sohbet geçmişi (kullanıcı veri klasöründe `data.json`) |
 | `src/export.js` | Bir konuşmayı Markdown ya da HTML'e çevirir |
+| `src/tray.js` | Menü çubuğu simgesi ve penceresinin yeri |
 | `src/wallpapers.js` | Sohbet arka planları ve kendi resimleriniz |
 | `src/search.js` | Bütün sohbetlerin iletilerinde arar |
 | `renderer/highlight.js` | Kod bloklarını renklendirir |

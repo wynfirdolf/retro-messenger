@@ -1,4 +1,4 @@
-/* global rm, t, I18N, $$, Highlight, fmtLive, LOCALE, MODELS, sizeStr, fileIcon, fileUrl, FONTS, FONT_COLORS, msgStyle, hasColor, closePopovers, loadCustomFonts, customFonts, $, esc, fmt, timeStr, avatarHtml, AVATARS, EMOTICONS, applyShortcuts, openGrid, initTitlebar, setTitle, applyI18n */
+/* global rm, t, I18N, $$, Highlight, fmtLive, LOCALE, MODELS, sizeStr, fileIcon, fileUrl, FONTS, FONT_COLORS, msgStyle, hasColor, closePopovers, loadCustomFonts, customFonts, $, esc, fmt, timeStr, untilText, avatarHtml, AVATARS, EMOTICONS, applyShortcuts, openGrid, initTitlebar, setTitle, applyI18n */
 
 const id = new URLSearchParams(location.search).get('id');
 let chat = null;
@@ -835,14 +835,6 @@ let stats = null;
 // Turkish writes %27, English 27%.
 const pctText = (p) => t('stats.pct', { n: p > 0 && p < 9.95 ? p.toFixed(1) : Math.round(p) });
 const kFmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 1e5 ? 0 : 1) + 'k' : String(n));
-
-function untilText(seconds) {
-  const m = Math.max(0, Math.round(seconds / 60));
-  if (m < 60) return t('stats.min', { n: m });
-  const h = Math.floor(m / 60);
-  if (h < 24) return m % 60 ? t('stats.hourMin', { h, m: m % 60 }) : t('stats.hour', { n: h });
-  return t('stats.day', { n: Math.round(h / 24) });
-}
 
 function statBox(label, pct, value, sub) {
   const p = Math.max(0, Math.min(100, Math.round(pct)));

@@ -128,6 +128,15 @@ Waiting messages are listed above the message box, where you can send them right
 
 <img src="docs/later.png" alt="Send a message later" width="70%">
 
+### 🖥️ Menu bar and tray icon
+An icon in the Mac menu bar, or next to the clock on Windows, shows how things are going without opening a window: 🔴 waiting for your permission, 🟣 waiting for your answer, 🟡 working, 🟠 a new reply, 🟢 idle. On a Mac there's a count next to it, and the percentage once 80% of your 5-hour limit is used.
+
+Click it for your limits, what each chat is doing and what's scheduled; click a chat to open it. Right-click it to change your status, open Settings or quit.
+
+**On Windows**, closing the windows no longer quits the app: it stays next to the clock, so scheduled messages and notifications still come through. To quit, right-click the icon. You can change both in **Settings → Appearance**.
+
+<img src="docs/tray.png" alt="Menu bar icon with its window open" width="60%">
+
 ### 🔎 Search and groups
 - **Search:** the box at the top of the contact list also looks inside the messages of every chat. Click a result and the conversation opens at that message, with the words highlighted. The last 500 messages of each chat are searchable.
 - **Groups:** right-click a chat and choose **Move to group → New group…**, or just drag it onto a group. Right-click a group's name to rename, move or delete it; deleting a group keeps its chats.
@@ -206,7 +215,7 @@ Every sound (app opens, app quits, sign in, sign out, new message, nudge) can be
 1. Download `Retro-Messenger-Setup-X.Y.Z-x64.exe` from the [Releases](../../releases/latest) page.
 2. Run it. It installs for your user only (no admin rights needed) and opens the app.
 3. The installer isn't code-signed, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
-4. **Updates are automatic.** The app checks GitHub for a newer release and downloads it in the background. On Windows it installs when you quit (or right away with **Settings → About → Restart and install**); on macOS, since the app isn't signed with an Apple Developer ID, click **Restart and install** to swap it in and reopen. You can turn checking off in the same place.
+4. **Updates are automatic.** The app checks GitHub for a newer release and downloads it in the background. On Windows it installs when you quit from the icon next to the clock (or right away with **Settings → About → Restart and install**); on macOS, since the app isn't signed with an Apple Developer ID, click **Restart and install** to swap it in and reopen. You can turn checking off in the same place.
 
 **Requirement:** at least one of these, installed and signed in:
 - [Claude Code](https://code.claude.com): run `claude` in the terminal once.
@@ -250,6 +259,7 @@ Each chat runs a `claude -p --input-format stream-json --output-format stream-js
 | `src/codex-session.js` | Runs `codex exec --json` for ChatGPT chats and maps its events to the same shape |
 | `src/store.js` | Profile and chat history (`data.json` in the user data folder) |
 | `src/export.js` | Turns a conversation into Markdown or HTML |
+| `src/tray.js` | Menu bar / tray icon and where its window opens |
 | `src/wallpapers.js` | Conversation backgrounds, including your own pictures |
 | `src/search.js` | Searches the messages of all chats |
 | `renderer/highlight.js` | Syntax colors for code blocks |

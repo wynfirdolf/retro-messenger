@@ -4,10 +4,10 @@ const path = require('path');
 const crypto = require('crypto');
 
 const MAX_MESSAGES = 500;
-const DEFAULT_PROFILE = { name: '', personal: '', status: 'online', avatar: '🦊', signedIn: false, lang: 'auto', theme: 'system', linkClick: 'click', autoUpdate: true, sounds: true, appSounds: true, awaySummary: true, limitAlert: true, skin: 'blue' };
+const DEFAULT_PROFILE = { name: '', personal: '', status: 'online', avatar: '🦊', signedIn: false, lang: 'auto', theme: 'system', linkClick: 'click', autoUpdate: true, sounds: true, appSounds: true, awaySummary: true, limitAlert: true, skin: 'blue', tray: true, keepRunning: true };
 
 let file = null;
-const empty = () => ({ profile: { ...DEFAULT_PROFILE }, chats: [], groups: [], closedGroups: [], rateLimit: null, limitWarned: 0, wallpaper: null });
+const empty = () => ({ profile: { ...DEFAULT_PROFILE }, chats: [], groups: [], closedGroups: [], rateLimit: null, limitWarned: 0, wallpaper: null, trayHinted: false });
 let data = empty();
 let timer = null;
 
@@ -23,6 +23,7 @@ function load(dir) {
       rateLimit: raw.rateLimit || null, // Claude's last usage report, so "when the limit resets" works after a restart
       wallpaper: raw.wallpaper || null, // conversation background for chats without their own
       limitWarned: raw.limitWarned || 0, // resetsAt of the 5-hour window the user was already warned about
+      trayHinted: !!raw.trayHinted, // Windows: told once that the app stays next to the clock
     };
   } catch {
     data = empty();

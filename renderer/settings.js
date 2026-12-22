@@ -36,6 +36,13 @@ function render() {
     ['mod', t(mac ? 'set.linkModMac' : 'set.linkModWin'), t('set.linkModDesc')],
   ], p.linkClick || 'click', (v) => rm.updateProfile({ linkClick: v }));
 
+  $('#tray-legend').textContent = t(mac ? 'set.trayMac' : 'set.trayWin');
+  $('#tray-label').textContent = t(mac ? 'set.trayOnMac' : 'set.trayOnWin');
+  $('#tray-on').checked = p.tray !== false;
+  $('#keep-box').style.display = rm.platform === 'win32' ? '' : 'none'; // a Mac app always stays open
+  $('#keep-on').checked = p.tray !== false && p.keepRunning !== false;
+  $('#keep-on').disabled = p.tray === false;
+
   $('#snd-on').checked = p.sounds !== false;
   $('#away-summary').checked = p.awaySummary !== false;
   $('#limit-alert').checked = p.limitAlert !== false;
@@ -111,6 +118,8 @@ $('#fnt-add').onclick = async () => { await rm.pickCustomFonts(); renderFonts();
 $('#fnt-open').onclick = () => rm.openCustomFontsFolder();
 $('#snd-on').onchange = (e) => rm.updateProfile({ sounds: e.target.checked });
 $('#skins').onclick = (e) => { const b = e.target.closest('button'); if (b) rm.updateProfile({ skin: b.dataset.skin }); };
+$('#tray-on').onchange = (e) => rm.updateProfile({ tray: e.target.checked });
+$('#keep-on').onchange = (e) => rm.updateProfile({ keepRunning: e.target.checked });
 $('#limit-alert').onchange = (e) => rm.updateProfile({ limitAlert: e.target.checked });
 $('#away-summary').onchange = (e) => rm.updateProfile({ awaySummary: e.target.checked });
 $('#snd-app').onchange = (e) => rm.updateProfile({ appSounds: e.target.checked });

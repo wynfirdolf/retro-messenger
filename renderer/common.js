@@ -195,6 +195,15 @@ const fmtLive = (text) => fmt((text.match(/```/g) || []).length % 2 ? `${text}\n
 
 const timeStr = (ts) => new Date(ts).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
+// 5400 -> "1 h 30 min"
+function untilText(seconds) {
+  const m = Math.max(0, Math.round(seconds / 60));
+  if (m < 60) return t('stats.min', { n: m });
+  const h = Math.floor(m / 60);
+  if (h < 24) return m % 60 ? t('stats.hourMin', { h, m: m % 60 }) : t('stats.hour', { n: h });
+  return t('stats.day', { n: Math.round(h / 24) });
+}
+
 function initTitlebar(title) {
   const tb = $('.titlebar');
   if (!tb) return;

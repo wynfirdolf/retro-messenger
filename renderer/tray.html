@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Retro Messenger</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  html, body { height: auto; }
+  body { display: block; border: 0; background: var(--surface); }
+  #box { display: flex; flex-direction: column; height: 100vh; border: 1px solid var(--frame); }
+  .hd { flex: none; display: flex; align-items: center; gap: 7px; padding: 7px 9px; font-weight: bold; color: var(--title-ink); text-shadow: 1px 1px 0 var(--title-shadow); background: linear-gradient(180deg, var(--title-hi), var(--title-1) 30%, var(--title-2) 60%, var(--title-3)); }
+  .lim { flex: none; padding: 8px 10px; background: var(--bar-bg); border-bottom: 1px solid var(--soft-line); }
+  .lim .l { display: grid; grid-template-columns: 92px 1fr 36px; align-items: center; gap: 7px; margin: 2px 0; color: var(--label); }
+  .lim .l b { text-align: right; }
+  .lim .bar { height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--field); padding: 1px; }
+  .lim .fill { height: 100%; --c: #37b532; background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 8px); }
+  .lim .fill.warn { --c: #e2a200; }
+  .lim .fill.hot { --c: #e0412f; }
+  .lim small, .none { color: var(--muted); }
+  .mid { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  #rows { padding-bottom: 6px; }
+  h3 { margin: 0; padding: 8px 10px 2px; font-size: inherit; color: var(--heading); }
+  .none { padding: 5px 10px; }
+  .row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 10px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+  .row:hover, .row:focus-visible { background: var(--hover); outline: none; }
+  .row .buddy { flex: none; width: 16px; height: 16px; }
+  .row .ico { flex: none; width: 16px; text-align: center; }
+  .row > span:last-child { min-width: 0; flex: 1; }
+  .row b, .row small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row small { font-size: 11px; color: var(--muted); }
+  .row.miss small { color: var(--error); }
+  .ft { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border-top: 1px solid var(--soft-line); background: var(--bar-bg); }
+  .ft button { padding: 0; border: 0; background: none; font: inherit; color: var(--link); cursor: pointer; }
+  .ft button:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <div id="box">
+    <div class="hd"><span id="logo"></span>Retro Messenger</div>
+    <div class="lim" id="lim"></div>
+    <div class="mid" id="mid"><div id="rows"></div></div>
+    <div class="ft"><button data-do="list" data-i18n="tray.list"></button><button data-do="busy" id="busy"></button><button data-do="quit" data-i18n="tray.quit"></button></div>
+  </div>
+  <script src="i18n.js"></script>
+  <script src="common.js"></script>
+  <script src="tray.js"></script>
+</body>
+</html>

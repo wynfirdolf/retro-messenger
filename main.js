@@ -16,6 +16,7 @@ const customFonts = require('./src/customfonts');
 const { summarize, endsWithQuestion } = require('./src/summary');
 const { searchMessages } = require('./src/search');
 const wallpapers = require('./src/wallpapers');
+const tray = require('./src/tray');
 const I18N = require('./renderer/i18n');
 const MODELS = require('./renderer/models');
 
@@ -152,6 +153,7 @@ function snapshot() {
 function pushState() {
   if (alive(listWin)) listWin.webContents.send('state', snapshot());
   if (alive(settingsWin)) settingsWin.webContents.send('state', snapshot());
+  updateTray();
 }
 
 // The stats panel in a conversation: account limits (Claude only) and this chat's usage.
@@ -272,6 +274,7 @@ function playSound(name, id) {
   if (store.profile().status === 'busy' && name !== 'nudge') return;
   const target = alive(chatWins.get(id)) ? chatWins.get(id) : listWin;
   if (alive(target)) target.webContents.send('play-sound', name);
+  else playGlobal(name); // every window is closed
 }
 
 // ---------- Pencereler ----------
@@ -280,6 +283,13 @@ function createListWindow() {
   listWin = makeWindow({ width: 330, height: 680, minWidth: 290, minHeight: 460, title: 'Retro Messenger' });
   listWin.loadFile(page('list.html'));
   listWin.on('closed', () => { listWin = null; });
+}
+
+function showList() {
+  if (!alive(listWin)) return createListWindow();
+  if (listWin.isMinimized()) listWin.restore();
+  listWin.show();
+  listWin.focus();
 }
 
 // jump: { ts, from, term } of a message to scroll to (from a search result).
@@ -562,7 +572,7 @@ function sendToClaude(id, content) {
   userDenied.delete(id);
   clearTurnState(id);
   const userText = typeof content === 'string' ? content : (content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
-  turns.set(id, { user: userText, steps: [] });
+  turns.set(id, { user: userText, steps: [], since: Date.now() });
   sendToChat(id, 'busy', true);
   if (!getSession(chat).send(content)) {
     busy.delete(id);
@@ -601,6 +611,108 @@ function limitResetAt() {
   return w?.resetsAt * 1000 > Date.now() ? w.resetsAt * 1000 : null;
 }
 const limitReached = () => limitWindows().some((w) => w.utilization >= 1);
+
+// ---------- Menu bar / tray icon ----------
+
+const TRAY_ROWS = 6;
+const cardFor = (id, question) => [...(pending.get(id)?.values() || [])].find((r) => isQuestion(r) === question);
+
+// What each chat is up to, the most urgent first. Idle chats are left out.
+function trayRows() {
+  const rows = [];
+  for (const c of store.chats()) {
+    const permission = cardFor(c.id, false);
+    const question = cardFor(c.id, true);
+    const row = { id: c.id, name: c.name };
+    if (permission) Object.assign(row, { kind: 'waiting', text: permission.target || permission.summary || '' });
+    else if (question) Object.assign(row, { kind: 'asking', text: question.input.questions?.[0]?.question || '', fresh: true });
+    else if (busy.has(c.id)) {
+      const step = turns.get(c.id)?.steps.at(-1);
+      Object.assign(row, { kind: 'working', text: step?.kind === 'tool' ? step.text : '', since: turns.get(c.id)?.since || Date.now() });
+    } else if (asking.has(c.id)) Object.assign(row, { kind: 'asking', text: summaries.get(c.id) || '', fresh: unread.has(c.id) });
+    else if (unread.has(c.id)) Object.assign(row, { kind: 'unread', text: summaries.get(c.id) || lastSnippet(c) || t('sys.replyReady') });
+    else continue;
+    rows.push(row);
+  }
+  const order = ['waiting', 'asking', 'working', 'unread'];
+  return rows.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+}
+
+// The usage limits whose window is still open; an old report says nothing about now.
+function trayLimits() {
+  const now = Date.now();
+  const list = ['five_hour', 'seven_day'].map((key) => ({ key, w: rateLimit?.unifiedWindows?.[key] }));
+  if (!rateLimit?.unifiedWindows && rateLimit) list[0].w = rateLimit;
+  return list.filter(({ w }) => typeof w?.utilization === 'number' && (!w.resetsAt || w.resetsAt * 1000 > now))
+    .map(({ key, w }) => ({ key, used: w.utilization, resetsAt: w.resetsAt ? w.resetsAt * 1000 : null }));
+}
+
+function trayState(rows = trayRows()) {
+  const { signedIn, status } = store.profile();
+  return {
+    signedIn: !!signedIn,
+    status,
+    limits: signedIn ? trayLimits() : [],
+    now: rows.slice(0, TRAY_ROWS),
+    more: Math.max(0, rows.length - TRAY_ROWS),
+    scheduled: store.chats().flatMap((c) => (c.scheduled || []).map((s) => ({ id: c.id, name: c.name, at: s.at, missed: !!s.missed, text: s.text || (s.files || []).map((f) => path.basename(f)).join(', ') })))
+      .sort((a, b) => a.at - b.at).slice(0, 3),
+    update: UPDATES && updater.state.status === 'ready' ? updater.state.version : null,
+  };
+}
+
+function updateTray() {
+  if (!tray.active()) return;
+  const signedIn = store.profile().signedIn;
+  const rows = signedIn ? trayRows() : [];
+  const count = (kind) => rows.filter((r) => r.kind === kind).length;
+  // A question that was read but not answered stays in the window without keeping the icon purple.
+  const needs = count('waiting') + rows.filter((r) => r.kind === 'asking' && r.fresh).length;
+  const five = signedIn && trayLimits().find((l) => l.key === 'five_hour');
+  const high = five && five.used >= LIMIT_WARNING && store.profile().limitAlert !== false ? Math.round(five.used * 100) : 0;
+  const state = count('waiting') ? 'waiting' : needs ? 'asking' : count('working') ? 'working' : count('unread') ? 'unread' : high ? 'limit' : 'idle';
+  const n = needs || count('working') || count('unread');
+  const parts = [
+    needs && t('tray.tipWaiting', { n: needs }),
+    count('working') && t('tray.tipWorking', { n: count('working') }),
+    count('unread') && t('tray.tipUnread', { n: count('unread') }),
+    five && t('tray.tipLimit', { p: Math.round(five.used * 100) }),
+  ].filter(Boolean);
+  tray.update({
+    state,
+    title: [n || '', high ? t('stats.pct', { n: high }) : ''].filter(Boolean).join(' · '),
+    tooltip: ['Retro Messenger', ...parts].join('\n'),
+  });
+  tray.send('tray', trayState(rows));
+}
+
+function trayMenu() {
+  const { signedIn, status } = store.profile();
+  return Menu.buildFromTemplate([
+    { label: t('tray.list'), click: showList },
+    ...(signedIn ? [{
+      label: t('list.changeStatus'),
+      submenu: ['online', 'busy', 'away', 'hidden'].map((s) => ({ label: t(`status.${s}`), type: 'radio', checked: (status || 'online') === s, click: () => updateProfile({ status: s }) })),
+    }] : []),
+    { label: t('set.title'), click: openSettingsWindow },
+    { type: 'separator' },
+    { label: t('tray.quit'), click: () => app.quit() },
+  ]);
+}
+
+function setupTray() {
+  if (store.profile().tray === false) return tray.destroy();
+  tray.create({ preload: PRELOAD, page: page('tray.html'), background: windowBg, onMenu: trayMenu, onDoubleClick: showList });
+  updateTray();
+}
+
+// Windows: closing the last window leaves the app next to the clock, so scheduled messages still go out.
+const staysInTray = () => process.platform === 'win32' && tray.active() && store.profile().keepRunning !== false && !!store.profile().signedIn;
+
+ipcMain.handle('tray:state', () => trayState(store.profile().signedIn ? trayRows() : []));
+ipcMain.on('tray:size', (e, height) => tray.resize(e.sender, Number(height)));
+ipcMain.handle('list:open', () => showList());
+ipcMain.on('app:quit', () => app.quit());
 
 // ---------- Scheduled messages ----------
 // chat.scheduled = [{ id, text, style, files, when: 'at' | 'reset', at, due?, missed? }]
@@ -799,20 +911,23 @@ const SKINS = ['blue', 'silver', 'olive'];
 const currentSkin = () => (SKINS.includes(store.profile().skin) ? store.profile().skin : 'blue');
 ipcMain.on('skin', (e) => { e.returnValue = currentSkin(); });
 
-ipcMain.handle('profile:update', (_e, patch) => {
+ipcMain.handle('profile:update', (_e, patch) => updateProfile(patch));
+function updateProfile(patch) {
   const langBefore = currentLang();
   const wasSignedIn = store.profile().signedIn;
   store.updateProfile(patch);
   if (wasSignedIn && patch.signedIn === false) playGlobal('logoff');
   if ('theme' in patch) applyTheme();
   if ('skin' in patch) for (const w of BrowserWindow.getAllWindows()) if (alive(w)) w.webContents.send('skin', currentSkin());
+  if ('tray' in patch) setupTray();
   if (currentLang() !== langBefore) {
+    updateTray();
     for (const w of BrowserWindow.getAllWindows()) if (alive(w)) w.webContents.reload();
     return;
   }
   pushState();
   for (const w of chatWins.values()) if (alive(w)) w.webContents.send('profile', store.profile());
-});
+}
 
 ipcMain.handle('folder:pick', async (e) => {
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
@@ -1162,8 +1277,7 @@ ipcMain.on('win', (e, action) => {
 
 ipcMain.on('toast:click', (e, id) => {
   if (id) openChat(id);
-  else if (alive(listWin)) { listWin.show(); listWin.focus(); }
-  else createListWindow();
+  else showList();
   const w = BrowserWindow.fromWebContents(e.sender);
   if (alive(w)) w.close();
 });
@@ -1174,7 +1288,14 @@ app.setName('Retro Messenger');
 // Windows groups taskbar buttons and notifications by this id; it matches build.appId.
 if (process.platform === 'win32') app.setAppUserModelId('com.wynfirdolf.retromessenger');
 
+// Only one copy at a time: two would overwrite each other's chats. Starting the app again (easy to do while it
+// only shows as a tray icon) brings the running one forward.
+const firstCopy = app.requestSingleInstanceLock();
+if (!firstCopy) app.exit(0);
+app.on('second-instance', () => { if (app.isReady()) showList(); });
+
 app.whenReady().then(() => {
+  if (!firstCopy) return;
   store.load(app.getPath('userData'));
   applyTheme();
   env = resolveEnvironment();
@@ -1191,6 +1312,8 @@ app.whenReady().then(() => {
   updater.on('change', pushState);
   if (UPDATES) updater.start(() => store.profile().autoUpdate !== false);
   createListWindow();
+  setupTray();
+  setInterval(updateTray, 60000); // a limit may have been reset meanwhile
   playGlobal('startup');
   app.on('activate', () => {
     if (!alive(listWin)) createListWindow();
@@ -1199,8 +1322,13 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-  if (!isMac) app.quit();
+  if (isMac) return;
+  if (shutdownSoundDone || !staysInTray()) return app.quit();
+  if (store.get('trayHinted')) return;
+  store.set('trayHinted', true);
+  showToast({ id: '', name: 'Retro Messenger', avatar: '💬' }, t('tray.still'), 0, 12000);
 });
+app.on('will-quit', () => tray.destroy());
 
 let shutdownSoundDone = false;
 app.on('before-quit', (e) => {
@@ -1210,6 +1338,7 @@ app.on('before-quit', (e) => {
   if (!shutdownSoundDone && !updater.installing && app.isReady()) {
     shutdownSoundDone = true;
     e.preventDefault();
-    playGlobal('shutdown').then(() => app.quit());
+    // In a later tick: with sounds off this resolves at once, and quitting again inside this event would hang.
+    playGlobal('shutdown').then(() => setTimeout(() => app.quit()));
   }
 });

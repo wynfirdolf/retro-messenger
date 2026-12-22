@@ -59,6 +59,10 @@ contextBridge.exposeInMainWorld('rm', {
   exportChat: (id) => ipcRenderer.invoke('chat:export', id),
   newSession: (id) => ipcRenderer.invoke('chat:new-session', id),
   contextMenu: (id) => ipcRenderer.send('chat:context-menu', id),
+  trayState: () => ipcRenderer.invoke('tray:state'),
+  traySize: (height) => ipcRenderer.send('tray:size', height),
+  openList: () => ipcRenderer.invoke('list:open'),
+  quit: () => ipcRenderer.send('app:quit'),
   toastClick: (id) => ipcRenderer.send('toast:click', id),
   win: (action) => ipcRenderer.send('win', action),
   on: (channel, fn) => {
