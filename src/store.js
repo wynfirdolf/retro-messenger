@@ -4,10 +4,11 @@ const path = require('path');
 const crypto = require('crypto');
 
 const MAX_MESSAGES = 500;
-const DEFAULT_PROFILE = { name: '', personal: '', status: 'online', avatar: '🦊', signedIn: false, lang: 'auto', theme: 'system', linkClick: 'click', autoUpdate: true, sounds: true, appSounds: true, awaySummary: true };
+const DEFAULT_PROFILE = { name: '', personal: '', status: 'online', avatar: '🦊', signedIn: false, lang: 'auto', theme: 'system', linkClick: 'click', autoUpdate: true, sounds: true, appSounds: true, awaySummary: true, limitAlert: true };
 
 let file = null;
-let data = { profile: { ...DEFAULT_PROFILE }, chats: [] };
+const empty = () => ({ profile: { ...DEFAULT_PROFILE }, chats: [], groups: [], closedGroups: [], rateLimit: null, limitWarned: 0 });
+let data = empty();
 let timer = null;
 
 function load(dir) {
@@ -17,9 +18,13 @@ function load(dir) {
     data = {
       profile: { ...DEFAULT_PROFILE, ...(raw.profile || {}) },
       chats: Array.isArray(raw.chats) ? raw.chats : [],
+      groups: Array.isArray(raw.groups) ? raw.groups.filter((g) => g && g.id && g.name) : [], // [{ id, name }], in the order shown
+      closedGroups: Array.isArray(raw.closedGroups) ? raw.closedGroups : [],
+      rateLimit: raw.rateLimit || null, // Claude's last usage report, so "when the limit resets" works after a restart
+      limitWarned: raw.limitWarned || 0, // resetsAt of the 5-hour window the user was already warned about
     };
   } catch {
-    data = { profile: { ...DEFAULT_PROFILE }, chats: [] };
+    data = empty();
   }
 }
 
@@ -39,6 +44,13 @@ function flush() {
 const profile = () => data.profile;
 function updateProfile(patch) {
   Object.assign(data.profile, patch);
+  save();
+}
+
+// Everything besides the profile and the chats: groups, closedGroups, rateLimit, limitWarned.
+const get = (key) => data[key];
+function set(key, value) {
+  data[key] = value;
   save();
 }
 
@@ -92,4 +104,4 @@ function addMessage(id, msg) {
   return m;
 }
 
-module.exports = { load, flush, profile, updateProfile, chats, getChat, createChat, updateChat, deleteChat, addMessage };
+module.exports = { load, flush, profile, updateProfile, get, set, chats, getChat, createChat, updateChat, deleteChat, addMessage };

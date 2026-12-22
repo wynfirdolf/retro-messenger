@@ -45,7 +45,7 @@ Each chat is a "contact" that works in one project folder. The icon color shows 
 - 🟡 Claude is working ("Typing…")
 - 🟠 unread reply
 
-Pin, rename and search your chats. Set a personal message and a status (Online, Busy, Away).
+Pin and rename your chats, and sort them into groups of your own. Set a personal message and a status (Online, Busy, Away).
 
 </td>
 <td width="50%"><img src="docs/list.png" alt="Contact list"></td>
@@ -57,7 +57,7 @@ Pin, rename and search your chats. Set a personal message and a status (Online, 
 ### 💬 Conversation window
 - "… says:" messages, with replies that stream in live.
 - Claude's actions (reading, editing, running commands) appear as grey lines.
-- Code blocks are shown in their own boxes.
+- Code blocks have syntax colors and a **Copy** button.
 - Big display pictures on the side and a "… is typing a message" status bar.
 - Classic shortcuts like `:)` `(Y)` `<3` `(H)` turn into emoji, and there's an emoticon grid too.
 
@@ -118,6 +118,22 @@ Type **/** in the message box to see the commands you can use. Claude chats list
 
 <img src="docs/slash.png" alt="Slash command menu" width="70%">
 
+### ⏰ Send a message later
+Write your message, click **⏰ Later** and choose when it goes out:
+
+- **When the usage limit resets**, so Claude picks the work up again on its own (Claude chats only),
+- in an hour, tomorrow morning, or at any time you pick.
+
+Waiting messages are listed above the message box, where you can send them right away or cancel them. If Claude is still busy at that moment, the message goes out as soon as the reply ends. Retro Messenger has to be running and the computer awake. A message that was missed by more than an hour (12 hours for "when the limit resets") isn't sent by surprise: it's marked as missed and waits for you.
+
+<img src="docs/later.png" alt="Send a message later" width="70%">
+
+### 🔎 Search and groups
+- **Search:** the box at the top of the contact list also looks inside the messages of every chat. Click a result and the conversation opens at that message, with the words highlighted. The last 500 messages of each chat are searchable.
+- **Groups:** right-click a chat and choose **Move to group → New group…**, or just drag it onto a group. Right-click a group's name to rename, move or delete it; deleting a group keeps its chats.
+
+<img src="docs/search.png" alt="Searching in messages" width="300">
+
 ### 📎 Send files and images
 Click **📎 Send files**, drag files onto the conversation, or paste with ⌘V / Ctrl+V (screenshots too). They wait in a tray above the message box until you hit Send. Claude sees images right away, without opening them. For other files and folders it gets the path and opens them itself; if they're outside the project folder, you'll get a permission card first. In the history, images show as thumbnails and files as chips; click one to open it.
 
@@ -150,7 +166,7 @@ Every sound (app opens, app quits, sign in, sign out, new message, nudge) can be
 
 ### ⚙️ And also
 - **Model, version and effort** for each chat. Pick a family (Fable, Opus, Sonnet, Haiku), then a version (for example Opus 5.5, 5 or 4.8) or "Latest". Effort runs from Low to Max; levels a model doesn't support are hidden.
-- A **usage bar** that shows Claude's 5-hour usage limit.
+- A **usage bar** that shows Claude's 5-hour usage limit, and a **warning when 80% of it is used** (once per window; switch it off in **Settings → Messages**).
 - **Light and dark themes**, automatic by default.
 - **English and Turkish** UI. It follows your system language, and you can switch it from the contact list.
 - Chats and Claude sessions pick up where they left off after you restart the app.
@@ -216,6 +232,8 @@ Each chat runs a `claude -p --input-format stream-json --output-format stream-js
 | `src/codex-session.js` | Runs `codex exec --json` for ChatGPT chats and maps its events to the same shape |
 | `src/store.js` | Profile and chat history (`data.json` in the user data folder) |
 | `src/export.js` | Turns a conversation into Markdown or HTML |
+| `src/search.js` | Searches the messages of all chats |
+| `renderer/highlight.js` | Syntax colors for code blocks |
 | `src/history.js` | Reads Claude Code's saved conversations (`~/.claude/projects`) so they can be imported |
 | `renderer/i18n.js` | English and Turkish strings |
 | `renderer/fonts/` | Message fonts from Google Fonts with their licenses (regenerate with `npm run fonts`) |

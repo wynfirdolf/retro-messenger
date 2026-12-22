@@ -45,7 +45,7 @@ Her sohbet bir "kişi" ve her biri bir proje klasöründe çalışır. Simgenin 
 - 🟡 Claude çalışıyor ("Yazıyor…")
 - 🟠 okunmamış yanıt var
 
-Sohbetleri sabitleyebilir, yeniden adlandırabilir ve arayabilirsiniz. Kişisel ileti ve durum seçimi (Çevrimiçi, Meşgul, Dışarıda) da var.
+Sohbetleri sabitleyebilir, yeniden adlandırabilir ve kendi gruplarınıza ayırabilirsiniz. Kişisel ileti ve durum seçimi (Çevrimiçi, Meşgul, Dışarıda) da var.
 
 </td>
 <td width="50%"><img src="docs/tr/list.png" alt="Kişi listesi"></td>
@@ -57,7 +57,7 @@ Sohbetleri sabitleyebilir, yeniden adlandırabilir ve arayabilirsiniz. Kişisel 
 ### 💬 Sohbet penceresi
 - "… diyor ki:" biçiminde iletiler ve canlı akan yanıtlar.
 - Claude'un yaptığı işlemler (dosya okuma, düzenleme, komut çalıştırma) gri satırlarla görünür.
-- Kod blokları ayrı kutularda gösterilir.
+- Kod blokları renklendirilir ve bir **Kopyala** düğmesi vardır.
 - İki tarafta büyük görünen resimler ve altta "… bir ileti yazıyor" durum çubuğu var.
 - `:)` `(Y)` `<3` `(H)` gibi klasik kısayollar emojiye dönüşür. Ayrıca bir ifade ızgarası var.
 
@@ -78,7 +78,7 @@ Pencere arka plandayken yanıt gelirse:
 
 Her kişi ne yaptığını gösterir: 🟡 çalışıyor, 🔴 izninizi bekliyor, 🟣 cevabınızı bekliyor (yanıt bir soruyla bitti), 🟠 okumadığınız yeni bir yanıt var.
 
-**Döndüğünüzde:** Siz yokken biten bir yanıt için sohbette ve kişinin altında tek satırlık bir özet çıkar, ör. `✅ ContactForm.tsx düzeltildi · ⛔ login testi TEST_API_URL istiyor · 🙋 Varsayılan eklensin mi?`. Bu satırı küçük bir model (Claude Haiku) ayrı bir çağrıyla yazar, konuşmanın kendisi etkilenmez; **Ayarlar → Mesajlar**'dan kapatabilirsiniz.
+**Döndüğünüzde:** Siz yokken biten bir yanıt için sohbette ve kişinin altında tek satırlık bir özet çıkar, ör. `✅ ContactForm.tsx düzeltildi · ⛔ login testi TEST_API_URL istiyor · 🙋 Varsayılan eklensin mi?`. Bu satırı küçük bir model (Claude Haiku) ayrı bir çağrıyla yazar, konuşmanın kendisi etkilenmez; **Ayarlar → İletiler**'dan kapatabilirsiniz.
 
 Durumunuz "Meşgul" ise hepsi susar.
 
@@ -118,6 +118,22 @@ Bir sohbette **💾 Dışa aktar**'a tıklayın (ya da kişi listesinde sağ tı
 
 <img src="docs/tr/slash.png" alt="Slash komut menüsü" width="70%">
 
+### ⏰ İletiyi sonra gönderme
+İletinizi yazın, **⏰ Sonra**'ya tıklayın ve ne zaman gideceğini seçin:
+
+- **Kullanım limiti sıfırlanınca**; böylece Claude işe kendiliğinden devam eder (yalnızca Claude sohbetleri),
+- 1 saat sonra, yarın sabah ya da seçtiğiniz bir saatte.
+
+Bekleyen iletiler yazı kutusunun üstünde listelenir; oradan hemen gönderebilir ya da iptal edebilirsiniz. O anda Claude hâlâ çalışıyorsa ileti, yanıt biter bitmez gider. Retro Messenger'ın çalışıyor ve bilgisayarın uyanık olması gerekir. Bir saatten fazla ("limit sıfırlanınca" için 12 saatten fazla) gecikmiş bir ileti habersizce gönderilmez: kaçırıldı diye işaretlenir ve sizi bekler.
+
+<img src="docs/tr/later.png" alt="İletiyi sonra gönderme" width="70%">
+
+### 🔎 Arama ve gruplar
+- **Arama:** Kişi listesinin üstündeki kutu bütün sohbetlerin iletilerinin içinde de arar. Bir sonuca tıklayınca sohbet o iletide açılır ve aranan sözcükler işaretlenir. Her sohbetin son 500 iletisi aranabilir.
+- **Gruplar:** Bir sohbete sağ tıklayıp **Gruba taşı → Yeni grup…**'u seçin ya da sohbeti bir grubun üstüne sürükleyin. Grubu yeniden adlandırmak, taşımak veya silmek için adına sağ tıklayın; grup silinince içindeki sohbetler kalır.
+
+<img src="docs/tr/search.png" alt="İletilerde arama" width="300">
+
 ### 📎 Dosya ve resim gönderme
 **📎 Dosya gönder** düğmesine tıklayın, dosyaları sohbete sürükleyin ya da ⌘V / Ctrl+V ile yapıştırın (ekran görüntüleri dahil). Dosyalar, siz Gönder'e basana kadar mesaj kutusunun üstündeki tepside bekler. Claude resimleri açmasına gerek kalmadan hemen görür. Diğer dosya ve klasörlerin yolunu alır ve onları kendisi açar; proje klasörünün dışındaysa önce bir izin kartı çıkar. Geçmişte resimler küçük resim, dosyalar kart olarak görünür; tıklayınca açılırlar.
 
@@ -150,7 +166,7 @@ Her ses (uygulama açılırken, kapanırken, oturum açma, oturum kapatma, yeni 
 
 ### ⚙️ Diğerleri
 - Her sohbet için **model, sürüm ve efor** seçimi. Önce aileyi (Fable, Opus, Sonnet, Haiku), sonra sürümü (örneğin Opus 5.5, 5 veya 4.8) ya da "En yeni"yi seçin. Efor Düşük'ten Maksimum'a kadar ayarlanabilir; modelin desteklemediği seviyeler listede görünmez.
-- Claude'un 5 saatlik kullanım sınırını gösteren **kullanım çubuğu**.
+- Claude'un 5 saatlik kullanım sınırını gösteren **kullanım çubuğu** ve **%80'i dolunca uyarı** (her dönemde bir kez; **Ayarlar → İletiler**'den kapatılabilir).
 - **Açık ve koyu tema**, varsayılan olarak otomatik.
 - **Türkçe ve İngilizce** arayüz. Sistem dilinize göre açılır; kişi listesinin altından değiştirebilirsiniz.
 - Uygulama kapanıp açılınca sohbetler ve Claude oturumları kaldığı yerden devam eder.
@@ -216,6 +232,8 @@ Her sohbet için arka planda `claude -p --input-format stream-json --output-form
 | `src/claude-session.js` | `claude` sürecini yönetir ve akan olayları sadeleştirir |
 | `src/store.js` | Profil ve sohbet geçmişi (kullanıcı veri klasöründe `data.json`) |
 | `src/export.js` | Bir konuşmayı Markdown ya da HTML'e çevirir |
+| `src/search.js` | Bütün sohbetlerin iletilerinde arar |
+| `renderer/highlight.js` | Kod bloklarını renklendirir |
 | `src/history.js` | Claude Code'un kaydettiği konuşmaları (`~/.claude/projects`) içe aktarmak için okur |
 | `renderer/i18n.js` | Türkçe ve İngilizce metinler |
 | `renderer/fonts/` | Google Fonts'tan alınan ileti yazı tipleri ve lisansları (`npm run fonts` ile yeniden indirilir) |

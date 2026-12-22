@@ -13,7 +13,7 @@ function defaultFileName(chat, format) {
 
 // Small, safe markdown for the HTML export (same subset the app shows).
 function mdToHtml(text) {
-  const parts = String(text).split(/```[\w+-]*\n?([\s\S]*?)```/g);
+  const parts = String(text).split(/```(?:[\w+#.-]*(?:[ \t]+[^\n`]*)?\n)?([\s\S]*?)```/g);
   return parts
     .map((p, i) => {
       if (i % 2 === 1) return `<pre><code>${escHtml(p.replace(/\n$/, ''))}</code></pre>`;

@@ -39,6 +39,9 @@
   --code-inline: #f1f4f9;
   --code-border: #d5ddea;
   --code-ink: #222222;
+  /* Code colors: Visual Studio 2005, of course */
+  --h-k: #0000d6; --h-s: #a31515; --h-c: #0a7a0a; --h-n: #08705a; --h-f: #74531f; --h-t: #1d7391; --h-a: #0451a5;
+  --h-add: #e2f5e2; --h-del: #fbe4e4;
 
   --tip-bg: linear-gradient(180deg, #fffdf0, #fff3c4);
   --tip-border: #c9b979;
@@ -103,6 +106,8 @@
     --code-inline: #253045;
     --code-border: #2f3b52;
     --code-ink: #d8e0ec;
+    --h-k: #6cb0ea; --h-s: #dc9c80; --h-c: #7fae6b; --h-n: #b5cea8; --h-f: #dcdcaa; --h-t: #4ec9b0; --h-a: #9cdcfe;
+    --h-add: #1c3a28; --h-del: #45222a;
 
     --tip-bg: linear-gradient(180deg, #3a3522, #2e2a1a);
     --tip-border: #6b5d2a;
@@ -270,6 +275,21 @@ body.links-mod.mod-down .msg .text a.link { cursor: pointer; }
 table.md { border-collapse: collapse; margin: 4px 0; font-size: 0.95em; }
 table.md th, table.md td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; vertical-align: top; }
 table.md th { background: var(--bar-bg); }
+
+/* ---------- Code blocks ---------- */
+.codebox { margin: 4px 0; border: 1px solid var(--code-border); border-left: 3px solid #6a9be6; background: var(--code-bg); }
+.codebox .cb-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 2px 1px 8px;
+  border-bottom: 1px solid var(--code-border); background: var(--bar-bg); color: var(--label);
+  font: 11px var(--ui-font); text-decoration: none; user-select: none; -webkit-user-select: none;
+}
+.cb-copy { border: 1px solid transparent; border-radius: 3px; background: none; padding: 1px 6px; font: 11px var(--ui-font); color: var(--link); cursor: default; }
+.cb-copy:hover { border-color: var(--tool-hover-border); background: var(--tool-hover); }
+.cb-copy.done { color: var(--h-c); }
+pre.code i { font-style: normal; }
+.h-k { color: var(--h-k); } .h-s { color: var(--h-s); } .h-c { color: var(--h-c); } .h-n { color: var(--h-n); }
+.h-f { color: var(--h-f); } .h-t { color: var(--h-t); } .h-a { color: var(--h-a); }
+.h-add { background: var(--h-add); } .h-del { background: var(--h-del); }
 
 /* ---------- Popovers ---------- */
 .popover {

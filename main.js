@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, screen, nativeTheme, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, screen, clipboard, nativeTheme, nativeImage } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
@@ -14,6 +14,7 @@ const UPDATES = process.platform === 'darwin' || process.platform === 'win32';
 const sounds = require('./src/sounds');
 const customFonts = require('./src/customfonts');
 const { summarize, endsWithQuestion } = require('./src/summary');
+const { searchMessages } = require('./src/search');
 const I18N = require('./renderer/i18n');
 const MODELS = require('./renderer/models');
 
@@ -23,7 +24,7 @@ const page = (name) => path.join(__dirname, 'renderer', name);
 
 let env = { env: process.env, claudePath: null };
 let listWin = null;
-let toastWin = null;
+const toastWins = [null, null]; // [chat notifications, usage limit warning above it]
 let importWin = null;
 let settingsWin = null;
 let rateLimit = null;
@@ -121,6 +122,8 @@ function snapshot() {
     updatesEnabled: UPDATES,
     providers: { claude: !!env.claudePath, codex: !!env.codexPath },
     rateLimit,
+    groups: store.get('groups'),
+    closedGroups: store.get('closedGroups'),
     chats: store.chats().map((c) => ({
       id: c.id,
       name: c.name,
@@ -128,6 +131,8 @@ function snapshot() {
       avatar: c.avatar,
       provider: c.provider || 'claude',
       pinned: c.pinned,
+      group: c.group || null,
+      scheduledAt: c.scheduled?.length ? Math.min(...c.scheduled.map((s) => s.at)) : null,
       updatedAt: c.updatedAt,
       busy: busy.has(c.id),
       waiting: !!pending.get(c.id)?.size,
@@ -150,6 +155,7 @@ function statsFor(id) {
   if (!chat) return null;
   return {
     rateLimit: String(chat.provider).startsWith('codex') ? null : rateLimit,
+    limitResetAt: limitResetAt(),
     usage: chat.usage || null,
   };
 }
@@ -271,11 +277,13 @@ function createListWindow() {
   listWin.on('closed', () => { listWin = null; });
 }
 
-function openChat(id) {
+// jump: { ts, from, term } of a message to scroll to (from a search result).
+function openChat(id, jump) {
   const chat = store.getChat(id);
   if (!chat) return;
   let win = chatWins.get(id);
   if (alive(win)) {
+    if (jump) win.webContents.send('jump', jump);
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
@@ -292,7 +300,7 @@ function openChat(id) {
     y: workArea.y + 60 + offset,
     title: chat.name,
   });
-  win.loadFile(page('chat.html'), { query: { id } });
+  win.loadFile(page('chat.html'), { query: jump ? { id, jump: JSON.stringify(jump) } : { id } });
   win.on('focus', () => markRead(id));
   win.on('closed', () => chatWins.delete(id));
   chatWins.set(id, win);
@@ -317,16 +325,17 @@ const claudeChatsDir = () => path.join(app.getPath('userData'), 'claude-chats');
 
 const homeLabel = (p) => (p.startsWith(os.homedir()) ? '~' + p.slice(os.homedir().length) : p);
 
-function showToast(chat, text) {
-  if (alive(toastWin)) toastWin.close();
+// slot 0 is for chats; slot 1 (just above it) for the usage limit, so a reply doesn't replace the warning.
+function showToast(chat, text, slot = 0, ms = 6500) {
+  if (alive(toastWins[slot])) toastWins[slot].close();
   const { workArea } = screen.getPrimaryDisplay();
   const w = 270;
   const h = 128;
-  toastWin = new BrowserWindow({
+  const tw = new BrowserWindow({
     width: w,
     height: h,
     x: workArea.x + workArea.width - w - 14,
-    y: workArea.y + workArea.height - h - 14,
+    y: workArea.y + workArea.height - (h + 14) * (slot + 1),
     frame: false,
     resizable: false,
     movable: false,
@@ -336,12 +345,12 @@ function showToast(chat, text) {
     backgroundColor: windowBg(),
     webPreferences: { preload: PRELOAD },
   });
-  toastWin.loadFile(page('toast.html'), {
+  toastWins[slot] = tw;
+  tw.loadFile(page('toast.html'), {
     query: { id: chat.id, name: chat.name, avatar: chat.avatar, text: text.replace(/\s+/g, ' ').slice(0, 140) },
   });
-  const tw = toastWin;
   tw.once('ready-to-show', () => tw.showInactive());
-  setTimeout(() => { if (alive(tw)) tw.close(); }, 6500);
+  setTimeout(() => { if (alive(tw)) tw.close(); }, ms);
 }
 
 function shake(win) {
@@ -417,6 +426,8 @@ function handleEvent(id, ev) {
       return;
     case 'rate':
       rateLimit = ev.info;
+      store.set('rateLimit', rateLimit);
+      checkLimit();
       for (const c of store.chats()) sendStats(c.id);
       pushState();
       return;
@@ -556,6 +567,165 @@ function sendToClaude(id, content) {
   return true;
 }
 
+// ---------- Usage limit ----------
+
+const LIMIT_WARNING = 0.8;
+const limitWindows = () => ['five_hour', 'seven_day'].map((k) => rateLimit?.unifiedWindows?.[k]).filter((w) => w && w.resetsAt * 1000 > Date.now());
+const fiveHour = () => rateLimit?.unifiedWindows?.five_hour || (typeof rateLimit?.utilization === 'number' ? rateLimit : null);
+
+// One warning per 5-hour window once 80% of it is used. "Busy" keeps quiet; the warning then comes with a later reply.
+function checkLimit() {
+  const w = fiveHour();
+  const p = store.profile();
+  if (!w || !(w.utilization >= LIMIT_WARNING) || p.limitAlert === false || p.status === 'busy') return;
+  const resetsAt = w.resetsAt || 0;
+  // The same window can be reported with a slightly different reset time.
+  if (resetsAt ? Math.abs(resetsAt - store.get('limitWarned')) < 1800 : store.get('limitWarned') === -1) return;
+  store.set('limitWarned', resetsAt || -1);
+  const pct = Math.round(w.utilization * 100);
+  const text = resetsAt ? t('limit.toast', { p: pct, time: I18N.whenText(t, resetsAt * 1000) }) : t('limit.toastNoTime', { p: pct });
+  playSound('message');
+  showToast({ id: '', name: 'Retro Messenger', avatar: '⏳' }, text, 1, 12000);
+}
+
+// When Claude can be used again (ms): the latest reset among the used-up limits, or else the 5-hour one. null = unknown.
+function limitResetAt() {
+  const full = limitWindows().filter((w) => w.utilization >= 1);
+  if (full.length) return Math.max(...full.map((w) => w.resetsAt)) * 1000;
+  const w = fiveHour();
+  return w?.resetsAt * 1000 > Date.now() ? w.resetsAt * 1000 : null;
+}
+const limitReached = () => limitWindows().some((w) => w.utilization >= 1);
+
+// ---------- Scheduled messages ----------
+// chat.scheduled = [{ id, text, style, files, when: 'at' | 'reset', at, due?, missed? }]
+// Sent by a timer here, so the app has to be running. A message whose time passed long ago (app closed, computer
+// asleep) isn't sent by surprise: it is marked as missed and waits for "Send now".
+
+const MAX_SCHEDULED = 20;
+const RESET_MARGIN = 60 * 1000; // a minute after the reset, to be on the safe side
+const LATE_OK = { at: 60 * 60 * 1000, reset: 12 * 60 * 60 * 1000 };
+
+function setScheduled(id, list) {
+  store.updateChat(id, { scheduled: list });
+  sendToChat(id, 'scheduled', list);
+  pushState();
+}
+
+function runScheduled() {
+  if (!store.profile().signedIn) return;
+  const now = Date.now();
+  for (const chat of store.chats()) {
+    const list = chat.scheduled || [];
+    let changed = false;
+    for (const s of list) {
+      if (s.due || s.missed || s.at > now) continue;
+      if (now - s.at > LATE_OK[s.when]) {
+        s.missed = true;
+        if (store.profile().status !== 'busy') showToast(chat, t('sched.missedToast'));
+      } else if (s.when === 'reset' && limitReached()) {
+        s.at = limitResetAt() + RESET_MARGIN; // another limit is still used up: wait for that one
+      } else {
+        s.due = true;
+      }
+      changed = true;
+    }
+    // While a reply is being written the message waits; the next round tries again.
+    const next = busy.has(chat.id) ? null : list.filter((s) => s.due).sort((a, b) => a.at - b.at)[0];
+    if (next) {
+      setScheduled(chat.id, list.filter((s) => s !== next));
+      sendMessage(chat.id, next.text, next.style, next.files, { scheduled: true });
+    } else if (changed) {
+      setScheduled(chat.id, list);
+    }
+  }
+}
+
+ipcMain.handle('schedule:add', (_e, id, m) => {
+  const chat = store.getChat(id);
+  if (!chat || !m || typeof m.text !== 'string') return { error: 'invalid' };
+  const list = chat.scheduled || [];
+  if (list.length >= MAX_SCHEDULED) return { error: 'full' };
+  const files = (Array.isArray(m.files) ? m.files : []).filter((p) => typeof p === 'string' && path.isAbsolute(p)).slice(0, MAX_FILES);
+  if (!m.text && !files.length) return { error: 'invalid' };
+  const when = m.when === 'reset' ? 'reset' : 'at';
+  if (when === 'reset' && String(chat.provider).startsWith('codex')) return { error: 'invalid' };
+  const reset = limitResetAt();
+  const at = when === 'reset' ? reset && reset + RESET_MARGIN : Number(m.at);
+  if (!Number.isFinite(at) || at <= Date.now()) return { error: 'past' };
+  setScheduled(id, [...list, { id: crypto.randomUUID(), text: m.text, style: cleanStyle(m.style), files, when, at }].sort((a, b) => a.at - b.at));
+  return { ok: true };
+});
+
+ipcMain.handle('schedule:remove', (_e, id, itemId) => {
+  const list = store.getChat(id)?.scheduled || [];
+  setScheduled(id, list.filter((s) => s.id !== itemId));
+});
+
+ipcMain.handle('schedule:now', (_e, id, itemId) => {
+  const list = store.getChat(id)?.scheduled || [];
+  setScheduled(id, list.map((s) => (s.id === itemId ? { ...s, due: true, missed: false } : s)));
+  runScheduled();
+});
+
+// ---------- Contact groups ----------
+
+const groups = () => store.get('groups');
+function setGroups(list) {
+  store.set('groups', list);
+  pushState();
+}
+
+// target: a group id, 'pinned' or 'all' (no group). Moving a pinned chat to a group takes it out of Pinned.
+function moveChat(id, target) {
+  if (!store.getChat(id)) return;
+  if (target === 'pinned') store.updateChat(id, { pinned: true });
+  else store.updateChat(id, { pinned: false, group: groups().some((g) => g.id === target) ? target : null });
+  pushState();
+}
+
+// The new group appears with a default name that can be typed over right away.
+function newGroup(sender, chatId) {
+  const g = { id: crypto.randomUUID(), name: t('group.newName') };
+  store.set('groups', [...groups(), g]);
+  if (chatId) moveChat(chatId, g.id);
+  else pushState();
+  sender.send('rename-group', g.id);
+}
+
+ipcMain.handle('group:rename', (_e, gid, name) => {
+  const clean = String(name || '').trim().slice(0, 40);
+  if (clean) setGroups(groups().map((g) => (g.id === gid ? { ...g, name: clean } : g)));
+});
+ipcMain.handle('group:closed', (_e, keys) => {
+  if (Array.isArray(keys)) store.set('closedGroups', keys.filter((k) => typeof k === 'string'));
+});
+ipcMain.handle('chat:move', (_e, id, target) => moveChat(id, target));
+
+ipcMain.on('group:context-menu', (e, gid) => {
+  const sender = e.sender;
+  const list = groups();
+  const i = list.findIndex((g) => g.id === gid);
+  const swap = (j) => {
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    setGroups(next);
+  };
+  const own = i < 0 ? [] : [
+    { label: t('group.rename'), click: () => sender.send('rename-group', gid) },
+    { label: t('group.up'), enabled: i > 0, click: () => swap(i - 1) },
+    { label: t('group.down'), enabled: i < list.length - 1, click: () => swap(i + 1) },
+    // Only the group goes away; its chats move back to the ungrouped list.
+    { label: t('group.delete'), click: () => {
+      for (const c of store.chats()) if (c.group === gid) store.updateChat(c.id, { group: null });
+      setGroups(list.filter((g) => g.id !== gid));
+    } },
+    { type: 'separator' },
+  ];
+  Menu.buildFromTemplate([...own, { label: t('group.new'), click: () => newGroup(sender) }])
+    .popup({ window: BrowserWindow.fromWebContents(sender) });
+});
+
 // ---------- IPC ----------
 
 ipcMain.handle('state', () => snapshot());
@@ -685,7 +855,9 @@ ipcMain.handle('chat:delete', async (e, id) => {
   pushState();
 });
 
-ipcMain.handle('chat:open', (_e, id) => openChat(id));
+ipcMain.handle('chat:open', (_e, id, jump) => openChat(id, jump));
+ipcMain.handle('search', (_e, q) => searchMessages(store.chats(), String(q || '')));
+ipcMain.handle('clipboard:write', (_e, text) => clipboard.writeText(String(text)));
 
 // ---------- Terminalde başlatılmış konuşmaları içe aktarma ----------
 
@@ -734,7 +906,7 @@ function cleanStyle(s) {
   return Object.keys(out).length ? out : undefined;
 }
 
-ipcMain.handle('chat:send', (_e, id, text, style, filePaths) => {
+function sendMessage(id, text, style, filePaths, extra) {
   if (busy.has(id)) return false;
   const files = (Array.isArray(filePaths) ? filePaths : [])
     .filter((p) => typeof p === 'string' && path.isAbsolute(p))
@@ -742,9 +914,10 @@ ipcMain.handle('chat:send', (_e, id, text, style, filePaths) => {
     .map(describeFile)
     .filter(Boolean);
   if (!text && !files.length) return false;
-  addAndShow(id, { from: 'me', text, style: cleanStyle(style), files: files.length ? files.map(({ mime, ...f }) => f) : undefined });
+  addAndShow(id, { from: 'me', text, style: cleanStyle(style), files: files.length ? files.map(({ mime, ...f }) => f) : undefined, ...extra });
   return sendToClaude(id, buildContent(text, files, store.getChat(id)?.provider));
-});
+}
+ipcMain.handle('chat:send', (_e, id, text, style, filePaths) => sendMessage(id, text, style, filePaths));
 
 ipcMain.handle('file:pick', async (e) => {
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
@@ -876,6 +1049,12 @@ ipcMain.on('chat:context-menu', (e, id) => {
     { label: t('menu.open'), click: () => openChat(id) },
     { label: t('menu.rename'), click: () => sender.send('rename', id) },
     { label: chat.pinned ? t('menu.unpin') : t('menu.pin'), click: () => { store.updateChat(id, { pinned: !chat.pinned }); pushState(); } },
+    { label: t('group.move'), submenu: [
+      ...groups().map((g) => ({ label: g.name.replace(/&/g, '&&'), type: 'radio', checked: chat.group === g.id, click: () => moveChat(id, g.id) })),
+      { label: t('group.none'), type: 'radio', checked: !groups().some((g) => g.id === chat.group), click: () => moveChat(id, 'all') },
+      { type: 'separator' },
+      { label: t('group.new'), click: () => newGroup(sender, id) },
+    ] },
     { label: t('menu.reveal'), enabled: !String(chat.provider).endsWith('-chat'), click: () => shell.openPath(chat.cwd) },
     { label: t('menu.export'), click: () => exportChat(id, BrowserWindow.fromWebContents(sender)) },
     { type: 'separator' },
@@ -891,9 +1070,12 @@ ipcMain.on('win', (e, action) => {
   else if (action === 'close') w.close();
 });
 
-ipcMain.on('toast:click', (_e, id) => {
-  openChat(id);
-  if (alive(toastWin)) toastWin.close();
+ipcMain.on('toast:click', (e, id) => {
+  if (id) openChat(id);
+  else if (alive(listWin)) { listWin.show(); listWin.focus(); }
+  else createListWindow();
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (alive(w)) w.close();
 });
 
 // ---------- Uygulama ----------
@@ -910,6 +1092,11 @@ app.whenReady().then(() => {
   sounds.ensure(app);
   customFonts.ensure(app);
   loadSlashCache();
+  // The last usage report still counts while its 5-hour window is open.
+  if (store.get('rateLimit')?.unifiedWindows?.five_hour?.resetsAt * 1000 > Date.now()) rateLimit = store.get('rateLimit');
+  // A message that was waiting for a reply when the app closed is judged by its time again.
+  for (const c of store.chats()) for (const s of c.scheduled || []) delete s.due;
+  setInterval(runScheduled, 5000);
   updater.on('change', pushState);
   if (UPDATES) updater.start(() => store.profile().autoUpdate !== false);
   createListWindow();

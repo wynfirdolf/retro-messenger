@@ -3,7 +3,9 @@
 let state = null;
 let selected = null;
 let renaming = null;
-const closedGroups = new Set();
+let renamingGroup = null;
+let found = null; // { q, items, more }: messages that match the search box
+let closedGroups = new Set();
 
 const TIPS = t('list.tips');
 let tipIndex = Math.floor(Math.random() * TIPS.length);
@@ -85,6 +87,7 @@ function renderUsage() {
   if (util === null) { box.style.display = 'none'; return; }
   const pct = Math.round(util * 100);
   box.style.display = 'flex';
+  $('#usage-fill').className = `fill ${pct >= 90 ? 'hot' : pct >= 80 ? 'warn' : ''}`;
   $('#usage-fill').style.width = `${Math.min(100, pct)}%`;
   $('#usage-pct').textContent = `${pct}%`;
   const reset = win.resetsAt || rl.resetsAt;
@@ -110,13 +113,57 @@ function contactHtml(c) {
     : c.asking ? t('list.asking')
     : c.last ? `- ${c.last}` : c.provider === 'claude-chat' || c.provider === 'codex-chat' ? '' : `- ${c.cwd}`;
   const badge = String(c.provider).startsWith('codex') ? `<span class="prov codex">${esc(t('prov.codex'))}</span>` : '';
-  return `<div class="${cls}" data-id="${c.id}" title="${c.provider === 'claude-chat' || c.provider === 'codex-chat' ? '' : esc(c.cwd)}">${contactIcon(c)}<span class="cn">${esc(c.name)}</span>${badge}<span class="cm">${esc(sub)}</span></div>`;
+  return `<div class="${cls}" data-id="${c.id}" draggable="true" title="${c.provider === 'claude-chat' || c.provider === 'codex-chat' ? '' : esc(c.cwd)}">${contactIcon(c)}<span class="cn">${esc(c.name)}</span>${badge}${c.scheduledAt ? `<span class="sch" title="${esc(`${t('sched.sent')}: ${I18N.whenText(t, c.scheduledAt)}`)}">⏰</span>` : ''}<span class="cm">${esc(sub)}</span></div>`;
+}
+
+// Messages that contain the search words; a click opens the chat at that message.
+function hitsHtml() {
+  if (!found?.items.length) return '';
+  const day = (ts) => new Date(ts).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+  return `<div class="group ${closedGroups.has('hits') ? 'closed' : ''}" data-group="hits">
+    <div class="group-head"><span class="tri"></span>${esc(t('search.messages'))} (${found.items.length}${found.more ? '+' : ''})</div>
+    ${found.items.map((h, i) => `<div class="hit" data-hit="${i}">
+      <div class="top"><b>${esc(h.avatar)} ${esc(h.name)}</b><small>${esc(day(h.ts))}</small></div>
+      <div class="sn">${h.from === 'me' ? `${esc(t('search.you'))}: ` : ''}${esc(h.before)}<mark>${esc(h.match)}</mark>${esc(h.after)}</div></div>`).join('')}
+    ${found.more ? `<div class="hits-more">${esc(t('search.more', { n: found.items.length }))}</div>` : ''}
+  </div>`;
+}
+
+let searchTimer = null;
+function onSearch() {
+  clearTimeout(searchTimer);
+  const q = $('#search').value.trim();
+  if (q.length < 2) found = null;
+  else searchTimer = setTimeout(async () => {
+    const r = await rm.search(q);
+    if ($('#search').value.trim() !== q) return; // typed on meanwhile
+    found = r;
+    if (!renaming && !renamingGroup) renderGroups();
+  }, 150);
+  renderGroups();
+}
+
+// Wires an inline name box: Enter or clicking away saves, Escape cancels.
+function inlineRename(input, done) {
+  input.focus();
+  input.select();
+  let finished = false;
+  const finish = (save) => {
+    if (finished) return;
+    finished = true;
+    done(save ? input.value.trim() : '');
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') finish(true);
+    if (e.key === 'Escape') finish(false);
+  });
+  input.addEventListener('blur', () => finish(true));
 }
 
 function renderGroups() {
-  const q = $('#search').value.trim().toLocaleLowerCase(LOCALE);
+  const q = I18N.fold($('#search').value.trim());
   const chats = state.chats
-    .filter((c) => !q || c.name.toLocaleLowerCase(LOCALE).includes(q) || c.cwd.toLocaleLowerCase(LOCALE).includes(q))
+    .filter((c) => !q || I18N.fold(c.name).includes(q) || I18N.fold(c.cwd).includes(q))
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const box = $('#groups');
 
@@ -127,36 +174,43 @@ function renderGroups() {
     return;
   }
 
+  // Pinned chats on top, then the user's own groups, then everything else.
+  const own = state.groups || [];
+  const groupOf = (c) => (own.some((g) => g.id === c.group) ? c.group : 'all');
   const groups = [
     { key: 'pinned', title: t('list.pinned'), items: chats.filter((c) => c.pinned) },
-    { key: 'all', title: t('list.chats'), items: chats.filter((c) => !c.pinned) },
+    ...own.map((g) => ({ key: g.id, title: g.name, own: true, items: chats.filter((c) => !c.pinned && c.group === g.id) })),
+    { key: 'all', title: t(own.length ? 'group.others' : 'list.chats'), items: chats.filter((c) => !c.pinned && groupOf(c) === 'all') },
   ];
   box.innerHTML = groups
-    .filter((g) => g.items.length || (g.key === 'all' && !q))
+    .filter((g) => g.items.length || (!q && g.key !== 'pinned'))
     .map((g) => {
       return `<div class="group ${closedGroups.has(g.key) ? 'closed' : ''}" data-group="${g.key}">
-        <div class="group-head"><span class="tri"></span>${g.title} (${g.items.length})</div>
-        ${g.items.map(contactHtml).join('')}
+        <div class="group-head"><span class="tri"></span>${renamingGroup === g.key
+          ? `<input type="text" class="rename-group" value="${esc(g.title)}" maxlength="40">`
+          : `<span class="gn">${esc(g.title)}</span> (${g.items.length})`}</div>
+        ${g.items.map(contactHtml).join('') || (g.own ? `<div class="gempty">${esc(t('group.empty'))}</div>` : '')}
       </div>`;
     })
-    .join('') || `<div class="empty">${esc(t('list.noMatch'))}</div>`;
+    .join('') + hitsHtml() || `<div class="empty">${esc(t('list.noMatch'))}</div>`;
 
   const input = $('.rename', box);
   if (input) {
-    input.focus();
-    input.select();
-    const finish = async (save) => {
+    inlineRename(input, (name) => {
       const id = renaming;
-      if (!id) return;
       renaming = null;
-      if (save && input.value.trim()) await rm.updateChat(id, { name: input.value.trim() });
+      if (name) rm.updateChat(id, { name });
       else renderGroups();
-    };
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') finish(true);
-      if (e.key === 'Escape') finish(false);
     });
-    input.addEventListener('blur', () => finish(true));
+  }
+  const groupInput = $('.rename-group', box);
+  if (groupInput) {
+    inlineRename(groupInput, (name) => {
+      const gid = renamingGroup;
+      renamingGroup = null;
+      if (name) rm.renameGroup(gid, name);
+      else renderGroups();
+    });
   }
 }
 
@@ -170,10 +224,17 @@ function render() {
 }
 
 $('#groups').addEventListener('click', (e) => {
+  const hit = e.target.closest('.hit');
+  if (hit) {
+    const h = found.items[Number(hit.dataset.hit)];
+    return rm.openChat(h.chatId, { ts: h.ts, from: h.from, term: h.term });
+  }
   const head = e.target.closest('.group-head');
   if (head) {
+    if (renamingGroup) return;
     const key = head.parentElement.dataset.group;
     closedGroups.has(key) ? closedGroups.delete(key) : closedGroups.add(key);
+    rm.setClosedGroups([...closedGroups]);
     return renderGroups();
   }
   const c = e.target.closest('.contact');
@@ -188,12 +249,39 @@ $('#groups').addEventListener('dblclick', (e) => {
 });
 $('#groups').addEventListener('contextmenu', (e) => {
   const c = e.target.closest('.contact');
-  if (!c) return;
+  if (e.target.closest('input, .hit')) return;
+  if (!c) {
+    e.preventDefault();
+    return rm.groupMenu(e.target.closest('.group')?.dataset.group || '');
+  }
   e.preventDefault();
   selected = c.dataset.id;
   $$('.contact').forEach((el) => el.classList.toggle('sel', el.dataset.id === selected));
   rm.contextMenu(c.dataset.id);
 });
+// Drag a chat onto a group to move it there (onto Pinned to pin it).
+let dragged = null;
+const dropGroup = (e) => {
+  const g = dragged && e.target.closest?.('.group');
+  return g && g.dataset.group !== 'hits' ? g : null;
+};
+const clearDrop = () => $$('.group.drop').forEach((g) => g.classList.remove('drop'));
+$('#groups').addEventListener('dragstart', (e) => {
+  dragged = e.target.closest?.('.contact')?.dataset.id || null;
+  if (dragged) e.dataTransfer.effectAllowed = 'move';
+});
+$('#groups').addEventListener('dragover', (e) => {
+  const g = dropGroup(e);
+  if (g?.classList.contains('drop')) return;
+  clearDrop();
+  g?.classList.add('drop');
+});
+$('#groups').addEventListener('drop', (e) => {
+  const g = dropGroup(e);
+  if (g) rm.moveChat(dragged, g.dataset.group);
+});
+document.addEventListener('dragend', () => { dragged = null; clearDrop(); });
+
 document.addEventListener('keydown', (e) => {
   if (renaming || document.activeElement?.tagName === 'INPUT') return;
   if (e.key === 'Enter' && selected) rm.openChat(selected);
@@ -261,7 +349,7 @@ function newChat(e) {
 $('#add').onclick = newChat;
 $('#new-chat').onclick = newChat;
 $('#import-chat').onclick = () => rm.openImport();
-$('#search').addEventListener('input', renderGroups);
+$('#search').addEventListener('input', onSearch);
 
 $('#me-avatar').onclick = (e) => {
   e.stopPropagation();
@@ -274,10 +362,17 @@ $('#me-name').ondblclick = () => rm.updateProfile({ signedIn: false });
 
 rm.on('state', (s) => {
   state = s;
-  if (!renaming) render();
+  if (!renaming && !renamingGroup) render();
   else { renderHeader(); renderUsage(); }
 });
 rm.on('rename', (id) => { renaming = id; renderGroups(); });
+rm.on('rename-group', (gid) => {
+  renamingGroup = gid;
+  closedGroups.delete(gid);
+  $('#search').value = '';
+  found = null;
+  renderGroups();
+});
 rm.on('delete', (id) => rm.deleteChat(id));
 
 // Durum seçeneklerinin parantezli hali (eski usul) ve dil seçimi
@@ -299,6 +394,7 @@ $('#open-settings').onclick = () => rm.openSettings();
   initTitlebar('Retro Messenger');
   state = await rm.getState();
   $$('.lang-select').forEach((sel) => (sel.value = state.profile.lang || 'auto'));
+  closedGroups = new Set(state.closedGroups);
   render();
   showTip();
   setInterval(showTip, 20000);

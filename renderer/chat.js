@@ -1,4 +1,4 @@
-/* global rm, t, LOCALE, MODELS, sizeStr, fileIcon, fileUrl, FONTS, FONT_COLORS, msgStyle, hasColor, closePopovers, loadCustomFonts, customFonts, $, esc, fmt, timeStr, avatarHtml, AVATARS, EMOTICONS, applyShortcuts, openGrid, initTitlebar, setTitle, applyI18n */
+/* global rm, t, I18N, $$, Highlight, fmtLive, LOCALE, MODELS, sizeStr, fileIcon, fileUrl, FONTS, FONT_COLORS, msgStyle, hasColor, closePopovers, loadCustomFonts, customFonts, $, esc, fmt, timeStr, avatarHtml, AVATARS, EMOTICONS, applyShortcuts, openGrid, initTitlebar, setTitle, applyI18n */
 
 const id = new URLSearchParams(location.search).get('id');
 let chat = null;
@@ -36,7 +36,8 @@ function renderMessage(m) {
     const name = m.from === 'me' ? profile.name : chat.name;
     const st = m.from === 'me' ? m.style : null;
     el.className = `msg ${m.from}`;
-    el.innerHTML = `<div class="who">${esc(t('says', { name }))} <span class="t">(${timeStr(m.ts)})</span></div>`
+    el.dataset.ts = m.ts;
+    el.innerHTML = `<div class="who">${esc(t('says', { name }))} <span class="t">(${timeStr(m.ts)})</span>${m.scheduled ? ` <span class="sch" title="${esc(t('sched.sent'))}">⏰</span>` : ''}</div>`
       + (m.text ? `<div class="text${hasColor(st) ? ' mc' : ''}" style="${msgStyle(st)}">${fmt(m.text)}</div>` : '')
       + filesHtml(m.files);
   } else {
@@ -112,6 +113,7 @@ function setBusy(b) {
 async function send() {
   const raw = input.value.trim();
   closeSlash();
+  $('.schedpop')?.remove();
   // Retro Messenger's own commands (/clear, /export, /nudge) run here, even while a reply is coming.
   const app = !attachments.length && /^\/(\S+)$/.exec(raw);
   const appCmd = app && APP_COMMANDS.find((c) => c.name === app[1] || c.alias === app[1]);
@@ -182,6 +184,14 @@ for (const ev of ['keydown', 'keyup']) {
 window.addEventListener('blur', () => document.body.classList.remove('mod-down'));
 
 history.addEventListener('click', (e) => {
+  const copy = e.target.closest('.cb-copy');
+  if (copy) {
+    rm.copyText(copy.closest('.codebox').querySelector('pre.code').textContent);
+    copy.classList.add('done');
+    copy.textContent = `✓ ${t('code.copied')}`;
+    setTimeout(() => { copy.classList.remove('done'); copy.textContent = `📋 ${t('code.copy')}`; }, 1600);
+    return;
+  }
   const link = e.target.closest('.msg .text a.link');
   if (link && linksNeedMod() && !modHeld(e)) return;
   const url = e.target.closest('[data-url]');
@@ -222,6 +232,146 @@ input.addEventListener('paste', async (e) => {
   }
   addAttachments(out.filter(Boolean));
 });
+
+// ---------- Scheduled messages ----------
+
+// Above the message box: what is waiting to be sent, and when.
+function renderScheduled() {
+  const list = chat.scheduled || [];
+  const box = $('#sched');
+  const stick = nearBottom();
+  box.classList.toggle('has', list.length > 0);
+  box.innerHTML = list.map((s) => {
+    const time = I18N.whenText(t, s.at);
+    const label = s.missed ? t('sched.missed', { time }) : s.due ? t('sched.waiting') : s.when === 'reset' ? t('sched.onReset', { time }) : time;
+    const text = [s.text, s.files?.length ? `📎 ${s.files.length}` : ''].filter(Boolean).join(' ');
+    return `<div class="sitem${s.missed ? ' missed' : ''}" data-id="${esc(s.id)}"><span>${s.missed ? '⚠️' : '⏰'}</span><b>${esc(label)}</b><span class="tx" title="${esc(s.text)}">${esc(text)}</span>
+      ${s.due ? '' : `<button data-now="1" title="${esc(t('sched.now'))}">${s.missed ? esc(t('sched.now')) : '▶'}</button>`}<button data-cancel="1" title="${esc(t('sched.cancel'))}">×</button></div>`;
+  }).join('');
+  scrollDown(stick); // the list takes room from the conversation above
+}
+
+$('#sched').addEventListener('click', (e) => {
+  const item = e.target.closest('.sitem');
+  if (e.target.closest('[data-now]')) rm.sendScheduledNow(id, item.dataset.id);
+  else if (e.target.closest('[data-cancel]')) rm.unschedule(id, item.dataset.id);
+});
+rm.on('scheduled', (list) => { chat.scheduled = list; renderScheduled(); });
+
+const inOneHour = () => Date.now() + 3600e3;
+function tomorrowMorning() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.setHours(9, 0, 0, 0);
+}
+// The value format of <input type="datetime-local">, in local time.
+function localInput(ts) {
+  const d = new Date(ts);
+  return new Date(ts - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function schedError(text) {
+  const el = $('.schedpop .err');
+  if (el) el.textContent = text;
+}
+
+async function schedule(when, at) {
+  const raw = input.value.trim();
+  if (!raw && !attachments.length) return;
+  const cmd = /^\/(\S+)$/.exec(raw);
+  if (cmd && APP_COMMANDS.some((c) => c.name === cmd[1] || c.alias === cmd[1])) return schedError(t('sched.appCommand'));
+  const text = raw.startsWith('/') ? raw : applyShortcuts(raw);
+  const r = await rm.schedule(id, { when, at, text, style: profile.font || null, files: attachments.map((f) => f.path) });
+  if (!r?.ok) return schedError(t(r?.error === 'full' ? 'sched.full' : 'sched.past'));
+  closePopovers();
+  input.value = '';
+  attachments = [];
+  renderTray();
+  input.focus();
+}
+
+function renderSchedPop() {
+  const pop = $('.schedpop');
+  if (!pop) return;
+  const raw = input.value.trim();
+  const ready = !!raw || attachments.length > 0;
+  const own = $('input', pop)?.value || localInput(inOneHour());
+  const reset = stats?.limitResetAt > Date.now() ? stats.limitResetAt : null;
+  const opt = (when, at, icon, label, side, ok = true) => `<button class="opt" data-when="${when}" data-at="${at || ''}" ${ready && ok ? '' : 'disabled'}>${icon} <span>${esc(label)}</span><small>${esc(side)}</small></button>`;
+  pop.innerHTML = `<h4>⏰ ${esc(t('sched.title'))}</h4>
+    <div class="msgline">${esc(ready ? raw || `📎 ${attachments.map((f) => f.name).join(', ')}` : t('sched.writeFirst'))}</div>
+    ${isCodex() ? '' : opt('reset', reset, '🔋', t('sched.reset'), reset ? I18N.whenText(t, reset) : t('sched.resetUnknown'), !!reset)}
+    ${opt('hour', '', '🕐', t('sched.hour'), I18N.whenText(t, inOneHour()))}
+    ${opt('morning', '', '🌅', t('sched.morning'), I18N.whenText(t, tomorrowMorning()))}
+    <div class="own"><span>${esc(t('sched.pick'))}</span><input type="datetime-local" value="${own}" min="${localInput(Date.now())}"><button class="xp-btn" data-when="own" ${ready ? '' : 'disabled'}>${esc(t('sched.go'))}</button></div>
+    <div class="err"></div>
+    <div class="note">${esc(t('sched.hint'))}</div>`;
+}
+
+function openSchedPop(anchor) {
+  const open = $('.schedpop');
+  closePopovers();
+  if (open) return;
+  const pop = document.createElement('div');
+  pop.className = 'popover schedpop';
+  document.body.appendChild(pop);
+  renderSchedPop();
+  const r = anchor.getBoundingClientRect();
+  const pr = pop.getBoundingClientRect();
+  pop.style.top = `${Math.max(6, r.top - pr.height - 4)}px`;
+  pop.style.left = `${Math.max(6, Math.min(r.left, innerWidth - pr.width - 6))}px`;
+  pop.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const when = e.target.closest('[data-when]')?.dataset.when;
+    if (when === 'reset') schedule('reset');
+    else if (when === 'hour') schedule('at', inOneHour());
+    else if (when === 'morning') schedule('at', tomorrowMorning());
+    else if (when === 'own') schedule('at', new Date($('input', pop).value).getTime());
+  });
+  const close = () => {
+    pop.remove();
+    document.removeEventListener('mousedown', away);
+    document.removeEventListener('keydown', onEsc);
+  };
+  const away = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close(); };
+  const onEsc = (e) => { if (e.key === 'Escape') { close(); input.focus(); } };
+  setTimeout(() => {
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', onEsc);
+  });
+}
+$('#btn-later').onclick = (e) => { e.stopPropagation(); openSchedPop(e.currentTarget); };
+
+// ---------- Jump to a message (from the search in the contact list) ----------
+
+let foundTimer = null;
+function jumpTo({ ts, from, term }) {
+  const el = $(`#history .msg.${from === 'me' ? 'me' : 'claude'}[data-ts="${Number(ts)}"]`);
+  if (!el) return;
+  el.classList.remove('found');
+  void el.offsetWidth;
+  el.classList.add('found');
+  // Mark the words themselves, without touching the message's HTML.
+  const ranges = [];
+  const walker = document.createTreeWalker($('.text', el) || el, NodeFilter.SHOW_TEXT);
+  while (term && walker.nextNode()) {
+    const node = walker.currentNode;
+    const text = I18N.fold(node.data);
+    for (let i = text.indexOf(term); i >= 0; i = text.indexOf(term, i + term.length)) {
+      const range = new Range();
+      range.setStart(node, i);
+      range.setEnd(node, i + term.length);
+      ranges.push(range);
+    }
+  }
+  CSS.highlights.set('found', new Highlight(...ranges));
+  clearTimeout(foundTimer);
+  foundTimer = setTimeout(() => CSS.highlights.delete('found'), 6000);
+  const box = history.getBoundingClientRect();
+  const r = (ranges[0] || el).getBoundingClientRect();
+  history.scrollTop += r.top - box.top - box.height / 3;
+}
+rm.on('jump', jumpTo);
 
 // ---------- Slash commands ----------
 
@@ -559,7 +709,7 @@ function renderStats() {
   box.innerHTML = out.length ? out.join('') : `<div class="empty">${esc(t('stats.empty'))}</div>`;
 }
 
-rm.on('stats', (s) => { stats = s; renderStats(); });
+rm.on('stats', (s) => { stats = s; renderStats(); if ($('.schedpop')) renderSchedPop(); });
 setInterval(renderStats, 60000);
 
 const isCodex = () => String(chat.provider).startsWith('codex');
@@ -668,7 +818,7 @@ rm.on('delta', (text) => {
     history.appendChild(live);
   }
   liveText += text;
-  live.querySelector('.text').innerHTML = fmt(liveText);
+  live.querySelector('.text').innerHTML = fmtLive(liveText);
   scrollDown(stick);
 });
 
@@ -720,6 +870,9 @@ rm.on('shake', () => {
   applyInputFont();
   applyLinkMode();
   renderStats();
+  renderScheduled();
+  const jump = new URLSearchParams(location.search).get('jump');
+  if (jump) jumpTo(JSON.parse(jump));
   input.focus();
   (res.pending || []).forEach(addPermission);
 })();

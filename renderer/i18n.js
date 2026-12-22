@@ -125,7 +125,7 @@
       'list.usage': '5-hour usage',
       'list.usageTitle': 'Claude usage limit',
       'list.resets': 'Resets: {time}',
-      'list.search': 'Search chats…',
+      'list.search': 'Search chats and messages…',
       'list.newChat': 'Start a new chat',
       'list.importChat': 'Open a past conversation',
       'list.newClaudeChat': 'New Claude chat',
@@ -161,7 +161,7 @@
       'list.typing': '(Typing…)',
       'list.empty': "You don't have any chats yet.",
       'list.emptyHint': 'Start a chat with Claude or ChatGPT, or let them work in one of your project folders.',
-      'list.noMatch': 'No matching chats.',
+      'list.noMatch': 'Nothing found.',
       'list.signOutHint': 'Double-click to sign out',
       'list.tipLabel': 'Tip:',
       'list.tips': [
@@ -171,6 +171,9 @@
         'Classic emoticons like :) (Y) &lt;3 turn into emoji when you send them.',
         'Set your status to "Busy" to silence sounds and notifications.',
         'Every chat is a real Claude Code session running in a project folder.',
+        'Right-click a chat to move it to a group of your own, or drag it there.',
+        'The ⏰ Later button sends a message at a time you choose, or when your usage limit resets.',
+        'The search box also looks inside the messages of every chat.',
       ],
 
       'chat.title': '{name} - Conversation',
@@ -324,6 +327,54 @@
       'tool.Task': 'Started a helper agent: {x}',
       'tool.TodoWrite': 'Updated the to-do list',
       'tool.other': 'Using the {x} tool',
+
+      'code.copy': 'Copy',
+      'code.copied': 'Copied',
+      'code.label': 'code',
+
+      'sched.button': 'Later',
+      'sched.title': 'Send this message later',
+      'sched.writeFirst': 'Write your message first, then choose when to send it.',
+      'sched.reset': 'When the usage limit resets',
+      'sched.resetUnknown': "after Claude's next reply",
+      'sched.hour': 'In 1 hour',
+      'sched.morning': 'Tomorrow morning',
+      'sched.pick': 'At this time:',
+      'sched.go': 'Schedule',
+      'sched.past': 'That time has already passed.',
+      'sched.full': 'This chat already has 20 scheduled messages.',
+      'sched.appCommand': "Retro Messenger's own commands can't be scheduled.",
+      'sched.hint': 'Retro Messenger has to be running and the computer awake at that time.',
+      'sched.onReset': 'when the limit resets, {time}',
+      'sched.waiting': 'after this reply',
+      'sched.missed': 'missed: {time}',
+      'sched.missedToast': '⏰ A scheduled message was not sent because the app was closed or the computer was asleep. Open the chat to send it now.',
+      'sched.now': 'Send now',
+      'sched.cancel': 'Cancel this message',
+      'sched.sent': 'Scheduled message',
+      'when.today': 'today at {time}',
+      'when.tomorrow': 'tomorrow at {time}',
+
+      'search.messages': 'Messages',
+      'search.you': 'You',
+      'search.more': 'Showing the newest {n}. Type more to narrow it down.',
+
+      'group.others': 'Other chats',
+      'group.move': 'Move to group',
+      'group.none': 'No group',
+      'group.new': 'New group…',
+      'group.newName': 'New group',
+      'group.rename': 'Rename group',
+      'group.delete': 'Delete group',
+      'group.up': 'Move up',
+      'group.down': 'Move down',
+      'group.empty': 'Drag a chat here.',
+
+      'limit.toast': "You've used {p}% of your 5-hour limit. It resets {time}.",
+      'limit.toastNoTime': "You've used {p}% of your 5-hour limit.",
+      'set.limit': 'Usage limit',
+      'set.limitAlert': 'Warn me when 80% of the 5-hour limit is used',
+      'set.limitHint': "Once per 5-hour window. Claude only: ChatGPT doesn't report its limit.",
     },
 
     tr: {
@@ -449,7 +500,7 @@
       'list.usage': '5 saatlik kullanım',
       'list.usageTitle': 'Claude kullanım sınırı',
       'list.resets': 'Sıfırlanma: {time}',
-      'list.search': 'Bir sohbet arayın…',
+      'list.search': 'Sohbet ve iletilerde arayın…',
       'list.newChat': 'Yeni sohbet başlat',
       'list.importChat': 'Önceki bir konuşmayı aç',
       'list.newClaudeChat': 'Yeni Claude sohbeti',
@@ -485,7 +536,7 @@
       'list.typing': '(Yazıyor…)',
       'list.empty': 'Henüz hiç sohbetiniz yok.',
       'list.emptyHint': 'Claude ya da ChatGPT ile sohbet başlat veya bir proje klasöründe çalışmalarını iste.',
-      'list.noMatch': 'Eşleşen sohbet yok.',
+      'list.noMatch': 'Hiçbir şey bulunamadı.',
       'list.signOutHint': 'Oturumu kapatmak için çift tıklayın',
       'list.tipLabel': 'İpucu:',
       'list.tips': [
@@ -495,6 +546,9 @@
         ':) (Y) &lt;3 gibi klasik ifadeler gönderirken emojiye dönüşür.',
         'Durumunuzu "Meşgul" yaparsanız sesler ve bildirimler susar.',
         'Her sohbet bir proje klasöründe çalışan gerçek bir Claude Code oturumudur.',
+        'Bir sohbeti kendi grubunuza taşımak için sağ tıklayın ya da oraya sürükleyin.',
+        '⏰ Sonra düğmesi iletinizi seçtiğiniz saatte ya da limitiniz sıfırlanınca gönderir.',
+        'Arama kutusu bütün sohbetlerin iletilerinin içinde de arar.',
       ],
 
       'chat.title': '{name} - Sohbet',
@@ -573,7 +627,7 @@
       'fnt.remove': 'Bu yazı tipini kaldır',
       'chat.nudge': 'Titreşim',
       'chat.nudgeTitle': 'Titreşim gönder',
-      'chat.hint': 'Enter: gönder · Shift+Enter: yeni satır',
+      'chat.hint': 'Shift+Enter: yeni satır',
       'slash.title': 'Komutlar',
       'slash.app': 'Retro Messenger',
       'slash.none': 'Eşleşen komut yok — Enter ileti olarak gönderir.',
@@ -648,6 +702,54 @@
       'tool.Task': 'Yardımcı ajan başlattı: {x}',
       'tool.TodoWrite': 'Yapılacaklar listesini güncelledi',
       'tool.other': '{x} aracını kullanıyor',
+
+      'code.copy': 'Kopyala',
+      'code.copied': 'Kopyalandı',
+      'code.label': 'kod',
+
+      'sched.button': 'Sonra',
+      'sched.title': 'Bu iletiyi sonra gönder',
+      'sched.writeFirst': 'Önce iletinizi yazın, sonra ne zaman gönderileceğini seçin.',
+      'sched.reset': 'Kullanım limiti sıfırlanınca',
+      'sched.resetUnknown': "Claude'un sonraki yanıtından sonra",
+      'sched.hour': '1 saat sonra',
+      'sched.morning': 'Yarın sabah',
+      'sched.pick': 'Şu saatte:',
+      'sched.go': 'Zamanla',
+      'sched.past': 'Bu saat çoktan geçti.',
+      'sched.full': 'Bu sohbette zaten 20 zamanlanmış ileti var.',
+      'sched.appCommand': "Retro Messenger'ın kendi komutları zamanlanamaz.",
+      'sched.hint': 'O saatte Retro Messenger çalışıyor ve bilgisayar uyanık olmalı.',
+      'sched.onReset': 'limit sıfırlanınca, {time}',
+      'sched.waiting': 'bu yanıttan sonra',
+      'sched.missed': 'kaçırıldı: {time}',
+      'sched.missedToast': '⏰ Uygulama kapalı ya da bilgisayar uykuda olduğu için zamanlanmış bir ileti gönderilmedi. Şimdi göndermek için sohbeti açın.',
+      'sched.now': 'Şimdi gönder',
+      'sched.cancel': 'Bu iletiyi iptal et',
+      'sched.sent': 'Zamanlanmış ileti',
+      'when.today': 'bugün {time}',
+      'when.tomorrow': 'yarın {time}',
+
+      'search.messages': 'İletiler',
+      'search.you': 'Siz',
+      'search.more': 'En yeni {n} sonuç gösteriliyor. Daraltmak için yazmaya devam edin.',
+
+      'group.others': 'Diğer sohbetler',
+      'group.move': 'Gruba taşı',
+      'group.none': 'Grupsuz',
+      'group.new': 'Yeni grup…',
+      'group.newName': 'Yeni grup',
+      'group.rename': 'Grubu yeniden adlandır',
+      'group.delete': 'Grubu sil',
+      'group.up': 'Yukarı taşı',
+      'group.down': 'Aşağı taşı',
+      'group.empty': 'Buraya bir sohbet sürükleyin.',
+
+      'limit.toast': '5 saatlik limitinizin %{p} kadarını kullandınız. Sıfırlanma: {time}.',
+      'limit.toastNoTime': '5 saatlik limitinizin %{p} kadarını kullandınız.',
+      'set.limit': 'Kullanım limiti',
+      'set.limitAlert': '5 saatlik limitin %80\'i dolunca beni uyar',
+      'set.limitHint': 'Her 5 saatlik dönemde bir kez uyarır. Yalnızca Claude için: ChatGPT limitini bildirmiyor.',
     },
   };
 
@@ -669,7 +771,21 @@
     };
   }
 
-  const api = { STRINGS, LANGS, resolveLang, makeT };
+  // For searching: lower case with every kind of i treated alike (API / api / İstanbul / ısı), keeping the length.
+  const fold = (s) => String(s ?? '').replace(/[İIı]/g, 'i').toLowerCase();
+
+  // "today at 14:30", "tomorrow at 09:00" or "Dec 24, 09:00".
+  function whenText(t, ts, now = Date.now()) {
+    const d = new Date(ts);
+    const time = d.toLocaleTimeString(t('locale'), { hour: '2-digit', minute: '2-digit' });
+    const next = new Date(now);
+    if (d.toDateString() === next.toDateString()) return t('when.today', { time });
+    next.setDate(next.getDate() + 1);
+    if (d.toDateString() === next.toDateString()) return t('when.tomorrow', { time });
+    return d.toLocaleString(t('locale'), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  const api = { STRINGS, LANGS, resolveLang, makeT, fold, whenText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.I18N = api;
 })(typeof window !== 'undefined' ? window : globalThis);

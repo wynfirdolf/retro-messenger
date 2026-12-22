@@ -42,6 +42,11 @@
   .msg.live .text::after { content: '▍'; color: #7aa3e6; animation: blink 0.8s steps(2, start) infinite; }
   .msg code { font: 12px Menlo, Consolas, monospace; background: var(--code-inline); border: 1px solid var(--code-border); border-radius: 2px; padding: 0 3px; }
   .msg pre.code { font: 12px/1.4 Menlo, Consolas, monospace; background: var(--code-bg); border: 1px solid var(--code-border); border-left: 3px solid #6a9be6; padding: 6px 8px; margin: 4px 0; white-space: pre-wrap; overflow-x: auto; color: var(--code-ink); }
+  .msg .codebox pre.code, .perm .codebox pre.code { margin: 0; border: 0; background: none; }
+  .msg .who .sch { font-size: 11px; }
+  ::highlight(found) { background: #ffe24d; color: #000; }
+  .msg.found { animation: found 2.5s ease-out; }
+  @keyframes found { 0%, 40% { background: var(--sel); } }
   .line { margin: 2px 0 7px; color: var(--muted); font-size: 12px; display: flex; gap: 6px; }
   .line.tool { color: var(--tool-ink); }
   .line.tool + .line.tool { margin-top: -5px; }
@@ -65,7 +70,28 @@
 
   .statusbar { flex: none; padding: 3px 8px; border-top: 1px solid var(--soft-line); background: var(--bar-bg); color: var(--ink-2); display: flex; align-items: center; gap: 6px; min-height: 22px; }
   .statusbar .typing { color: var(--heading); }
-  #hint { color: var(--label); }
+  #hint { color: var(--label); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .compose-tools .tool-btn { flex: none; }
+  #sched { display: none; flex: none; flex-direction: column; gap: 3px; max-height: 84px; overflow-y: auto; }
+  #sched.has { display: flex; }
+  .sitem { display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 8px; border: 1px solid var(--tip-border); border-radius: 3px; background: var(--tip-bg); color: var(--tip-ink); }
+  .sitem b { flex: none; color: var(--tip-strong); }
+  .sitem .tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sitem button { flex: none; border: 1px solid transparent; border-radius: 3px; background: none; padding: 1px 6px; color: inherit; cursor: default; }
+  .sitem button:hover { border-color: var(--tip-border); }
+  .sitem.missed b { color: var(--error); }
+  .schedpop { width: 310px; }
+  .schedpop .msgline { margin-bottom: 6px; padding: 5px 7px; border: 1px dashed var(--line); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .schedpop .opt { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 7px; border: 1px solid transparent; border-radius: 3px; background: none; text-align: left; cursor: default; }
+  .schedpop .opt:hover:not(:disabled), .schedpop .opt:focus-visible { background: var(--sel); border-color: var(--sel-border); outline: none; }
+  .schedpop .opt:disabled { opacity: 0.5; }
+  .schedpop .opt span { flex: 1; }
+  .schedpop .opt small { flex: none; font-size: 11px; color: var(--muted); }
+  .schedpop .own { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 7px 7px 2px; border-top: 1px solid var(--soft-line); }
+  .schedpop .own input { flex: 1; min-width: 0; padding: 2px 4px; border: 1px solid var(--line); background: var(--field); color: var(--ink); }
+  .schedpop .own .xp-btn { min-width: 0; padding: 3px 9px; }
+  .schedpop .err { min-height: 15px; padding: 3px 7px 0; color: var(--error); }
+  .schedpop .note { padding: 2px 7px 0; color: var(--muted); }
 
   .perm {
     margin: 4px 0 10px; padding: 8px 10px; border: 1px solid var(--tip-border); border-radius: 4px;
@@ -145,6 +171,7 @@
   .stats .fill.hot { --c: #e0412f; }
   .stats .sub { margin-top: 3px; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stats .empty { color: var(--muted); font-size: 10px; line-height: 1.4; text-align: center; }
+  @media (max-width: 640px) { #hint { display: none; } }
   @media (max-width: 560px) { .side { display: none; } }
   @media (max-height: 520px) { .stats { display: none; } }
 </style>
@@ -183,9 +210,11 @@
         <button class="tool-btn" id="btn-nudge" data-i18n-title="chat.nudgeTitle">
           <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M1 8h3l2-6 3 12 3-10 2 4h3" fill="none" stroke="#d04020" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-i18n="chat.nudge"></span>
         </button>
+        <button class="tool-btn" id="btn-later" data-i18n-title="sched.title"><span class="ico">⏰</span><span data-i18n="sched.button"></span></button>
         <span class="spacer"></span>
         <span id="hint" data-i18n="chat.hint"></span>
       </div>
+      <div id="sched"></div>
       <div id="tray"></div>
       <div class="compose">
         <textarea id="input" data-i18n-ph="chat.placeholder"></textarea>
@@ -208,6 +237,7 @@
   <script src="i18n.js"></script>
   <script src="models.js"></script>
   <script src="sounds.js"></script>
+  <script src="highlight.js"></script>
   <script src="common.js"></script>
   <script src="chat.js"></script>
 </body>

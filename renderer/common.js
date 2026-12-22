@@ -1,5 +1,5 @@
 // Tüm pencerelerin paylaştığı yardımcılar: başlık çubuğu, sesler, görünen resimler, ifadeler, metin biçimlendirme.
-/* global rm */
+/* global rm, highlight */
 
 const t = I18N.makeT(rm.lang);
 const LOCALE = t('locale');
@@ -147,11 +147,23 @@ function mdTable(block) {
   return `<table class="md">${cells(rows[0], 'th')}${rows.slice(2).map((r) => cells(r, 'td')).join('')}</table>`;
 }
 
+// A code block: its language and a copy button on top (handled by a click listener in the chat window).
+function codeBox(code, lang) {
+  const html = typeof highlight === 'function' ? highlight(code, lang) : esc(code);
+  return `<div class="codebox"><div class="cb-head"><span>${esc(lang || t('code.label'))}</span><button class="cb-copy" type="button">📋 ${esc(t('code.copy'))}</button></div><pre class="code">${html}</pre></div>`;
+}
+
 function fmt(text) {
-  const parts = String(text).split(/```[\w+-]*\n?([\s\S]*?)```/g);
+  // Fences split the text into [text, language, code, text, language, code, …, text]; pair language and code up.
+  const raw = String(text).split(/```(?:([\w+#.-]*)(?:[ \t]+[^\n`]*)?\n)?([\s\S]*?)```/g);
+  const parts = [];
+  for (let i = 0; i < raw.length; i += 3) {
+    parts.push(raw[i]);
+    if (i + 2 < raw.length) parts.push({ lang: raw[i + 1] || '', code: raw[i + 2] });
+  }
   return parts
     .map((p, i) => {
-      if (i % 2 === 1) return `<pre class="code">${esc(p.replace(/\n$/, ''))}</pre>`;
+      if (i % 2 === 1) return codeBox(p.code.replace(/\n$/, ''), p.lang);
       if (i > 0) p = p.replace(/^\n/, '');
       if (i < parts.length - 1) p = p.replace(/\n$/, '');
       const kept = [];
@@ -173,6 +185,9 @@ function fmt(text) {
     })
     .join('');
 }
+
+// While a reply streams in, a code block that isn't closed yet is already shown as one.
+const fmtLive = (text) => fmt((text.match(/```/g) || []).length % 2 ? `${text}\n\`\`\`` : text);
 
 const timeStr = (ts) => new Date(ts).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
